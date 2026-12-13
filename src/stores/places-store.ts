@@ -19,14 +19,23 @@ export interface LastFetch {
   radiusM: number;
 }
 
+/** Haritanın götürülmesi istenen konum. `token` aynı konuma tekrar istek gelince de değişir. */
+export interface FocusTarget {
+  position: Coordinates;
+  token: number;
+}
+
 interface PlacesState {
   places: Place[];
   status: PlacesStatus;
   error: string | null;
   selectedPlaceId: string | null;
   lastFetch: LastFetch | null;
+  focusTarget: FocusTarget | null;
   fetchPlaces: (center: Coordinates, radiusM: number) => Promise<void>;
   selectPlace: (id: string | null) => void;
+  /** Arama alanı dışındaki bir mekanı (ör. başka şehirdeki favori) haritada göstermek için. */
+  focusPosition: (position: Coordinates) => void;
 }
 
 export function shouldRefetch(
@@ -65,6 +74,7 @@ async function readApiError(response: Response): Promise<string> {
 // İstek kimliği ve denetleyici arayüz durumu değil; depo dışında tutuluyor.
 let activeController: AbortController | null = null;
 let requestCounter = 0;
+let focusCounter = 0;
 
 export const usePlacesStore = create<PlacesState>()((set) => ({
   places: [],
@@ -72,6 +82,7 @@ export const usePlacesStore = create<PlacesState>()((set) => ({
   error: null,
   selectedPlaceId: null,
   lastFetch: null,
+  focusTarget: null,
 
   fetchPlaces: async (center, radiusM) => {
     activeController?.abort();
@@ -121,4 +132,6 @@ export const usePlacesStore = create<PlacesState>()((set) => ({
   },
 
   selectPlace: (id) => set({ selectedPlaceId: id }),
+
+  focusPosition: (position) => set({ focusTarget: { position: { ...position }, token: ++focusCounter } }),
 }));

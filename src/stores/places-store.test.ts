@@ -218,3 +218,19 @@ describe("selectPlace", () => {
     expect(state().selectedPlaceId).toBeNull();
   });
 });
+
+describe("focusPosition", () => {
+  it("konumu kaydeder, aynı konum yeniden istenince belirteç değişir", () => {
+    state().focusPosition({ lat: 1, lon: 2 });
+    const first = state().focusTarget;
+    expect(first?.position).toEqual({ lat: 1, lon: 2 });
+    state().focusPosition({ lat: 1, lon: 2 });
+    expect(state().focusTarget?.token).not.toBe(first?.token);
+  });
+
+  it("seçili mekanı değiştirmez", () => {
+    state().selectPlace("node/5");
+    state().focusPosition({ lat: 1, lon: 2 });
+    expect(state().selectedPlaceId).toBe("node/5");
+  });
+});

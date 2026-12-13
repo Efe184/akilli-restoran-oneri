@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useEffect, useRef } from "react";
+import { FavoriteButton } from "@/components/favorite-button";
 import { Badge } from "@/components/ui/badge";
 import { categoryMessageKey, kindMessageKey, reasonMessageKey } from "@/i18n/keys";
 import { useLocale, useT } from "@/i18n/use-t";
@@ -36,16 +37,20 @@ function PlaceRowImpl({ scored, rank, selected, onSelect }: PlaceRowProps) {
   const labels = [t(kindMessageKey(place.kind)), ...place.categories.map((c) => t(categoryMessageKey(c)))];
 
   return (
-    <li>
+    <li
+      className={cn(
+        "flex items-start rounded-lg border transition-colors hover:bg-muted/60",
+        selected ? "border-primary bg-muted" : "border-transparent",
+      )}
+    >
       <button
         ref={buttonRef}
         type="button"
         onClick={() => onSelect(place.id)}
         aria-current={selected ? "true" : undefined}
         className={cn(
-          "flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors",
-          "hover:bg-muted/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-          selected ? "border-primary bg-muted" : "border-transparent",
+          "flex min-w-0 flex-1 items-start gap-3 rounded-lg p-3 text-left",
+          "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
         )}
       >
         <span className="mt-0.5 w-5 shrink-0 text-right text-xs font-medium text-muted-foreground tabular-nums">
@@ -84,6 +89,8 @@ function PlaceRowImpl({ scored, rank, selected, onSelect }: PlaceRowProps) {
           {score}
         </span>
       </button>
+      {/* Kardeş öğe: düğmenin içine düğme konulamaz, tıklaması da satırı seçmez. */}
+      <FavoriteButton place={place} className="mt-3 mr-2" />
     </li>
   );
 }

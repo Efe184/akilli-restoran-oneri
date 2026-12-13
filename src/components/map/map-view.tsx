@@ -80,6 +80,7 @@ export default function MapView({
   const picking = useLocationStore((s) => s.picking);
   const maxDistanceM = usePreferencesStore((s) => s.maxDistanceM);
   const selectedId = usePlacesStore((s) => s.selectedPlaceId);
+  const focusTarget = usePlacesStore((s) => s.focusTarget);
 
   const listed = useMemo(() => ranked.slice(0, MAX_LISTED), [ranked]);
   const selectedPlace = useMemo(
@@ -214,6 +215,14 @@ export default function MapView({
     if (map.getBounds().contains(target) && map.getZoom() >= SELECTED_ZOOM) return;
     map.flyTo({ center: target, zoom: Math.max(map.getZoom(), SELECTED_ZOOM) });
   }, [loaded, selectedKey, selectedLat, selectedLon]);
+
+  // Arama alanı dışındaki bir favori seçilince (örn. başka şehirdeki) kamera oraya gider.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !loaded || !focusTarget) return;
+    const { lat, lon } = focusTarget.position;
+    map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), SELECTED_ZOOM) });
+  }, [loaded, focusTarget]);
 
   // Seçim modunda imleç artı işaretine döner; tıklamayı attachPlaceInteractions işler.
   useEffect(() => {

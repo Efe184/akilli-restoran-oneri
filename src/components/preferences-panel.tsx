@@ -1,14 +1,27 @@
 "use client";
 
+import { RotateCcw } from "lucide-react";
+import { CategoryChips } from "@/components/preferences/category-chips";
+import { DistanceSlider } from "@/components/preferences/distance-slider";
+import { PriceRange } from "@/components/preferences/price-range";
+import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n/use-t";
+import { usePreferencesStore } from "@/stores/preferences-store";
 
-/** D2 bu bileşenin gövdesini doldurur: kategori seçimi, mesafe kaydırıcısı, fiyat aralığı. */
+/** Tercih paneli. Değişiklikler depoya yazılır; liste ve harita aynı depodan beslendiği için anında güncellenir. */
 export function PreferencesPanel() {
   const t = useT();
+  const reset = usePreferencesStore((s) => s.reset);
+
   return (
-    <div role="status" className="p-6 text-center text-sm text-muted-foreground">
-      <p className="font-medium text-foreground">{t("comingSoon")}</p>
-      <p>{t("preferencesComingSoon")}</p>
+    <div className="flex flex-col gap-6 p-4">
+      <CategoryChips />
+      <DistanceSlider />
+      <PriceRange />
+      <Button type="button" variant="outline" onClick={reset} className="self-start">
+        <RotateCcw aria-hidden />
+        {t("prefsReset")}
+      </Button>
     </div>
   );
 }

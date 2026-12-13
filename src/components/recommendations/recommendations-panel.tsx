@@ -2,9 +2,11 @@
 
 import { LoaderCircle } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
+import { PlaceDetail } from "@/components/place-detail/place-detail";
 import { Button } from "@/components/ui/button";
 import { refetchPlaces } from "@/hooks/use-places-sync";
 import { useT } from "@/i18n/use-t";
+import { resolveDetailTarget } from "@/lib/detail-target";
 import {
   classifyPlacesError,
   deriveListState,
@@ -13,6 +15,7 @@ import {
 import type { ScoredPlace } from "@/lib/scoring";
 import { useLocationStore } from "@/stores/location-store";
 import { usePlacesStore } from "@/stores/places-store";
+import { useUserDataStore } from "@/stores/user-data-store";
 import { ListMessage, LoadingSkeleton } from "./list-states";
 import { PlaceRow } from "./place-row";
 
@@ -25,6 +28,8 @@ export function RecommendationsPanel({ ranked }: { ranked: ScoredPlace[] }) {
   const placesCount = usePlacesStore((s) => s.places.length);
   const selectedId = usePlacesStore((s) => s.selectedPlaceId);
   const selectPlace = usePlacesStore((s) => s.selectPlace);
+  const favorites = useUserDataStore((s) => s.favorites);
+  const ratings = useUserDataStore((s) => s.ratings);
   const [expanded, setExpanded] = useState(false);
 
   const state = deriveListState({
@@ -41,6 +46,12 @@ export function RecommendationsPanel({ ranked }: { ranked: ScoredPlace[] }) {
   const showOthers = expanded || selectedInOthers;
 
   const handleSelect = useCallback((id: string) => selectPlace(id), [selectPlace]);
+
+  // Seçili mekan varsa liste yerine detay açılır; mekan ne listede ne kayıtlarda ise liste gösterilir.
+  const detailTarget = resolveDetailTarget(selectedId, ranked, { favorites, ratings });
+  if (detailTarget) {
+    return <PlaceDetail target={detailTarget} onBack={() => selectPlace(null)} />;
+  }
 
   return (
     <div className="flex flex-col gap-3 p-3">
