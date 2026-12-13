@@ -1,15 +1,15 @@
-import { UtensilsCrossed } from "lucide-react";
+import { AppHeader } from "@/components/app-header";
+import { BootFallback } from "@/components/boot-fallback";
 import { Explorer } from "@/components/explorer";
-import { DEFAULT_LOCALE, translate } from "@/i18n/messages";
+import { PersistedStoresBoundary } from "@/stores/persisted-stores-boundary";
 
+// Sınır, sayfa segmentinin içinde durur: kökte durursa sunucuda askıya alınıp sayfa segmentinin
+// çizilmesini engeller ve Next'in anlık gezinme doğrulaması bu yüzden hata verir.
 export default function Home() {
   return (
-    <>
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-        <UtensilsCrossed className="size-5" aria-hidden />
-        <h1 className="font-semibold tracking-tight">{translate(DEFAULT_LOCALE, "appName")}</h1>
-      </header>
+    <PersistedStoresBoundary fallback={<BootFallback />}>
+      <AppHeader />
       <Explorer />
-    </>
+    </PersistedStoresBoundary>
   );
 }

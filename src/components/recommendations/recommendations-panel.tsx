@@ -1,0 +1,103 @@
+"use client";
+
+import { LoaderCircle } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { refetchPlaces } from "@/hooks/use-places-sync";
+import { useT } from "@/i18n/use-t";
+import {
+  classifyPlacesError,
+  deriveListState,
+  splitRecommendations,
+} from "@/lib/recommendations";
+import type { ScoredPlace } from "@/lib/scoring";
+import { useLocationStore } from "@/stores/location-store";
+import { usePlacesStore } from "@/stores/places-store";
+import { ListMessage, LoadingSkeleton } from "./list-states";
+import { PlaceRow } from "./place-row";
+
+export function RecommendationsPanel({ ranked }: { ranked: ScoredPlace[] }) {
+  const t = useT();
+  const locationStatus = useLocationStore((s) => s.status);
+  const hasPosition = useLocationStore((s) => s.position !== null);
+  const placesStatus = usePlacesStore((s) => s.status);
+  const placesError = usePlacesStore((s) => s.error);
+  const placesCount = usePlacesStore((s) => s.places.length);
+  const selectedId = usePlacesStore((s) => s.selectedPlaceId);
+  const selectPlace = usePlacesStore((s) => s.selectPlace);
+  const [expanded, setExpanded] = useState(false);
+
+  const state = deriveListState({
+    locationStatus,
+    hasPosition,
+    placesStatus,
+    placesCount,
+    rankedCount: ranked.length,
+  });
+  const { top, others } = useMemo(() => splitRecommendations(ranked), [ranked]);
+
+  // Haritadan seçilen mekan kapalı bölümde kalmasın diye bölüm kendiliğinden açılır.
+  const selectedInOthers = selectedId !== null && others.some((s) => s.place.id === selectedId);
+  const showOthers = expanded || selectedInOthers;
+
+  const handleSelect = useCallback((id: string) => selectPlace(id), [selectPlace]);
+
+  return (
+    <div className="flex flex-col gap-3 p-3">
+      <div className="flex items-center justify-between gap-2 px-1">
+        <h2 className="text-base font-semibold tracking-tight">{t("recommendationsTitle")}</h2>
+        {placesStatus === "loading" && state === "ready" && (
+          <span role="status" className="flex items-center gap-1 text-xs text-muted-foreground">
+            <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
+            {t("refreshing")}
+          </span>
+        )}
+      </div>
+
+      {state === "loading" && <LoadingSkeleton />}
+      {state !== "ready" && state !== "loading" && (
+        <ListMessage state={state} errorKind={classifyPlacesError(placesError)} onRetry={refetchPlaces} />
+      )}
+
+      {state === "ready" && (
+        <>
+          <ul aria-label={t("placesList")} className="flex flex-col gap-1">
+            {top.map((scored, index) => (
+              <PlaceRow
+                key={scored.place.id}
+                scored={scored}
+                rank={index + 1}
+                selected={scored.place.id === selectedId}
+                onSelect={handleSelect}
+              />
+            ))}
+          </ul>
+
+          {others.length > 0 && (
+            <section className="flex flex-col gap-1">
+              <h3 className="px-1 pt-2 text-sm font-semibold text-muted-foreground">{t("otherPlaces")}</h3>
+              {showOthers && (
+                <ul aria-label={t("otherPlacesList")} className="flex flex-col gap-1">
+                  {others.map((scored, index) => (
+                    <PlaceRow
+                      key={scored.place.id}
+                      scored={scored}
+                      rank={top.length + index + 1}
+                      selected={scored.place.id === selectedId}
+                      onSelect={handleSelect}
+                    />
+                  ))}
+                </ul>
+              )}
+              {!selectedInOthers && (
+                <Button variant="ghost" size="sm" onClick={() => setExpanded((v) => !v)} aria-expanded={showOthers}>
+                  {showOthers ? t("showLess") : t("showMore", { count: others.length })}
+                </Button>
+              )}
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

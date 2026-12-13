@@ -1,9 +1,15 @@
 import { useCallback } from "react";
-import { DEFAULT_LOCALE, translate, type MessageKey } from "./messages";
+import { useSettingsStore } from "@/stores/settings-store";
+import { translate, type MessageKey } from "./messages";
 
-/** Çeviri fonksiyonu döner. Dil seçimi eklendiğinde yalnızca bu dosya değişecek. */
+/** Geçerli dil; ayarlar deposundan okunur. */
+export function useLocale() {
+  return useSettingsStore((s) => s.locale);
+}
+
+/** Çeviri fonksiyonu döner; dil değişince kimliği de değişir. */
 export function useT() {
-  const locale = DEFAULT_LOCALE;
+  const locale = useLocale();
   return useCallback(
     (key: MessageKey, params?: Record<string, string | number>) => translate(locale, key, params),
     [locale],

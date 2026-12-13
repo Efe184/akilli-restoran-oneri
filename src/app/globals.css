@@ -128,3 +128,12 @@
     @apply font-sans;
   }
 }
+
+/* Harita üzerindeki mekan adı kutusu: koyu temada da okunur kalsın diye renk sabit. */
+.place-popup .maplibregl-popup-content {
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #0f172a;
+}

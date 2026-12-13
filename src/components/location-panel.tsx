@@ -27,8 +27,8 @@ export function LocationPanel({ onRecenter }: { onRecenter: () => void }) {
   const canRetry = status !== "unsupported";
 
   return (
-    <Card className="w-80 max-w-[calc(100vw-2rem)] shadow-lg" size="sm">
-      <CardContent className="flex flex-col gap-3">
+    <Card className="w-fit max-w-60 shadow-lg md:w-80 md:max-w-[calc(100vw-2rem)]" size="sm">
+      <CardContent className="flex flex-col gap-2 md:gap-3">
         <div className="flex items-start gap-2 text-sm" role="status" aria-live="polite">
           {picking ? (
             <>
@@ -48,7 +48,7 @@ export function LocationPanel({ onRecenter }: { onRecenter: () => void }) {
                   {t(source === "manual" ? "locationManual" : "locationGps")}
                 </p>
                 {accuracy !== null && (
-                  <p className="text-muted-foreground">
+                  <p className="hidden text-muted-foreground md:block">
                     {t("accuracy", { meters: Math.round(accuracy) })}
                   </p>
                 )}
@@ -66,25 +66,25 @@ export function LocationPanel({ onRecenter }: { onRecenter: () => void }) {
           {picking ? (
             <Button variant="outline" size="sm" onClick={() => setPicking(false)}>
               <X aria-hidden />
-              {t("cancel")}
+              <span className="max-md:sr-only">{t("cancel")}</span>
             </Button>
           ) : (
             <>
               {status === "ready" && (
                 <Button variant="outline" size="sm" onClick={onRecenter}>
                   <LocateFixed aria-hidden />
-                  {t("recenter")}
+                  <span className="max-md:sr-only">{t("recenter")}</span>
                 </Button>
               )}
               {canRetry && (status !== "ready" || source === "manual") && status !== "locating" && status !== "idle" && (
                 <Button variant="outline" size="sm" onClick={startWatching}>
                   <LocateFixed aria-hidden />
-                  {t(source === "manual" ? "useMyLocation" : "retry")}
+                  <span className="max-md:sr-only">{t(source === "manual" ? "useMyLocation" : "retry")}</span>
                 </Button>
               )}
               <Button variant="outline" size="sm" onClick={() => setPicking(true)}>
                 <Crosshair aria-hidden />
-                {t("pickOnMap")}
+                <span className="max-md:sr-only">{t("pickOnMap")}</span>
               </Button>
             </>
           )}

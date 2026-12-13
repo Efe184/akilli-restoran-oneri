@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useT } from "@/i18n/use-t";
+import type { ScoredPlace } from "@/lib/scoring";
 
 // MapLibre içe aktarıldığı anda tarayıcı nesnelerine (window, WebGL) dokunur;
 // bu yüzden harita sunucuda çizilmez, kodu da ayrı bir parça olarak yüklenir.
@@ -19,7 +20,7 @@ function MapLoading() {
   );
 }
 
-export function Map({ recenterSignal }: { recenterSignal: number }) {
+export function Map({ recenterSignal, ranked }: { recenterSignal: number; ranked: ScoredPlace[] }) {
   const t = useT();
-  return <MapView userMarkerLabel={t("youAreHere")} recenterSignal={recenterSignal} />;
+  return <MapView userMarkerLabel={t("youAreHere")} recenterSignal={recenterSignal} ranked={ranked} />;
 }
