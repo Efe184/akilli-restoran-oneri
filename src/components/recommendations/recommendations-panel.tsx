@@ -32,7 +32,13 @@ const DETAIL_OFFSTAGE = { x: "28%", opacity: 0 };
 const DETAIL_ONSTAGE = { x: "0%", opacity: 1 };
 const TRANSITION = { type: "spring", ...SPRING_CALM, opacity: { duration: 0.16, ease: "easeOut" } } as const;
 
-export function RecommendationsPanel({ ranked }: { ranked: ScoredPlace[] }) {
+interface RecommendationsPanelProps {
+  ranked: ScoredPlace[];
+  /** Detay asistandan açıldı: geri düğmesi "Sohbete dön" der (dönüşü SidePanel yapar). */
+  backToAssistant?: boolean;
+}
+
+export function RecommendationsPanel({ ranked, backToAssistant = false }: RecommendationsPanelProps) {
   const t = useT();
   const locationStatus = useLocationStore((s) => s.status);
   const hasPosition = useLocationStore((s) => s.position !== null);
@@ -178,7 +184,11 @@ export function RecommendationsPanel({ ranked }: { ranked: ScoredPlace[] }) {
             exit={{ ...DETAIL_OFFSTAGE, pointerEvents: "none" }}
             transition={TRANSITION}
           >
-            <PlaceDetail target={detailTarget} onBack={() => selectPlace(null)} />
+            <PlaceDetail
+              target={detailTarget}
+              onBack={() => selectPlace(null)}
+              backLabel={backToAssistant ? "chatDetailBack" : "detailBack"}
+            />
           </motion.div>
         )}
       </AnimatePresence>

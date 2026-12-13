@@ -1,13 +1,14 @@
 "use client";
 
 import { motion, useMotionValue, useMotionValueEvent, useTransform, type MotionStyle } from "motion/react";
-import type { Ref } from "react";
+import { useCallback, type Ref } from "react";
 import { SidePanel } from "@/components/side-panel";
 import { REDUCED_MOTION_QUERY, useMediaQuery } from "@/hooks/use-media-query";
 import { useSheetDrag } from "@/hooks/use-sheet-drag";
 import type { ScoredPlace } from "@/lib/scoring";
 import type { SnapHeights, SnapId } from "@/lib/sheet-snaps";
 import { PanelTitle } from "./panel-title";
+import { SheetExpandContext } from "./sheet-expand";
 import { SheetHandle } from "./sheet-handle";
 
 /**
@@ -56,22 +57,29 @@ export function BottomSheet({ ranked, snap, heights, viewportHeight, onSnapChang
     "--sheet-hidden": `${heights.full - heights[snap]}px`,
   };
 
+  // Panel içinden büyütme isteği (asistanın giriş alanı): klavye ve yanıt için tam duruşa çıkar.
+  const expand = useCallback(() => {
+    if (snap !== "full") onSnapChange("full");
+  }, [snap, onSnapChange]);
+
   return (
-    <motion.aside
-      ref={ref}
-      style={style}
-      className="material-thick absolute inset-x-0 top-full flex flex-col overflow-clip rounded-t-surface will-change-transform"
-    >
-      <SidePanel
-        ranked={ranked}
-        top={
-          <>
-            <PanelTitle visuallyHidden />
-            <SheetHandle snap={snap} {...handleProps} />
-          </>
-        }
-        headerProps={{ ...headerProps, className: "touch-none select-none pb-2" }}
-      />
-    </motion.aside>
+    <SheetExpandContext value={expand}>
+      <motion.aside
+        ref={ref}
+        style={style}
+        className="material-thick absolute inset-x-0 top-full flex flex-col overflow-clip rounded-t-surface will-change-transform"
+      >
+        <SidePanel
+          ranked={ranked}
+          top={
+            <>
+              <PanelTitle visuallyHidden />
+              <SheetHandle snap={snap} {...handleProps} />
+            </>
+          }
+          headerProps={{ ...headerProps, className: "touch-none select-none pb-2" }}
+        />
+      </motion.aside>
+    </SheetExpandContext>
   );
 }

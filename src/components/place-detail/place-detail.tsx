@@ -6,6 +6,7 @@ import { FavoriteButton } from "@/components/favorite-button";
 import { ScoreBadge } from "@/components/recommendations/score-badge";
 import { Button } from "@/components/ui/button";
 import { placeLabelKeys } from "@/i18n/keys";
+import type { MessageKey } from "@/i18n/messages";
 import { useLocale, useT } from "@/i18n/use-t";
 import type { DetailTarget } from "@/lib/detail-target";
 import { formatDistance, formatPriceLevel } from "@/lib/format";
@@ -18,10 +19,12 @@ import { UserRating } from "./user-rating";
 interface PlaceDetailProps {
   target: DetailTarget;
   onBack: () => void;
+  /** Geri düğmesinin metni: listeye ya da (asistandan gelindiyse) sohbete dönüş. */
+  backLabel?: MessageKey;
 }
 
 /** Seçili mekanın ayrıntıları. Anlık görüntüden açılınca puan dökümü yerine bir not gösterilir. */
-export function PlaceDetail({ target, onBack }: PlaceDetailProps) {
+export function PlaceDetail({ target, onBack, backLabel = "detailBack" }: PlaceDetailProps) {
   const t = useT();
   const locale = useLocale();
   const backRef = useRef<HTMLButtonElement>(null);
@@ -47,7 +50,7 @@ export function PlaceDetail({ target, onBack }: PlaceDetailProps) {
         className="-ml-2.5 self-start pl-1 text-primary hover:text-primary"
       >
         <ChevronLeft className="size-5" aria-hidden />
-        {t("detailBack")}
+        {t(backLabel)}
       </Button>
 
       <header className="-mt-3 flex flex-col gap-3">
