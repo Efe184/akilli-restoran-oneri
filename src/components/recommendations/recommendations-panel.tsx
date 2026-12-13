@@ -18,6 +18,7 @@ import { usePlacesStore } from "@/stores/places-store";
 import { useUserDataStore } from "@/stores/user-data-store";
 import { ListMessage, LoadingSkeleton } from "./list-states";
 import { PlaceRow } from "./place-row";
+import { SparseHint } from "./sparse-hint";
 
 interface RecommendationsPanelProps {
   ranked: ScoredPlace[];
@@ -111,8 +112,14 @@ export function RecommendationsPanel({ ranked, scrollRef }: RecommendationsPanel
         <ListMessage state={state} errorKind={classifyPlacesError(placesError)} onRetry={refetchPlaces} />
       )}
 
+      {/* Yükleme sürerken eldeki sayı eski olabileceğinden ipucu gösterilmez. */}
+      {placesStatus !== "loading" && (state === "empty_area" || state === "no_match") && (
+        <SparseHint rankedCount={ranked.length} showSummary={false} />
+      )}
+
       {state === "ready" && (
         <>
+          {placesStatus !== "loading" && <SparseHint rankedCount={ranked.length} showSummary />}
           <ul aria-label={t("placesList")} className="flex flex-col gap-1">
             {top.map((scored, index) => (
               <PlaceRow

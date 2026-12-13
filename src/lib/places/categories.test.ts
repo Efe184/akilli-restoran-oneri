@@ -73,7 +73,20 @@ describe("deriveCategories", () => {
   });
 });
 
+describe("yeni türler", () => {
+  it("bakery ve ice_cream her zaman dessert alır, cuisine ile birleşir", () => {
+    expect(deriveCategories("bakery", undefined)).toEqual(["dessert"]);
+    expect(deriveCategories("ice_cream", "ice_cream")).toEqual(["dessert"]);
+    expect(deriveCategories("bakery", "turkish;pastry")).toEqual(["dessert", "home_cooking"]);
+  });
+});
+
 describe("estimatePrice", () => {
+  it("bakery ve ice_cream için 1", () => {
+    expect(estimatePrice("bakery", ["dessert"])).toBe(1);
+    expect(estimatePrice("ice_cream", ["dessert"])).toBe(1);
+  });
+
   it("türe göre taban fiyatı verir", () => {
     expect(estimatePrice("fast_food", [])).toBe(1);
     expect(estimatePrice("cafe", ["cafe"])).toBe(2);

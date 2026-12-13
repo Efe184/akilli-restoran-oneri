@@ -7,6 +7,7 @@ import {
   normalizeOverpassResponse,
   OVERPASS_MAX_PARALLEL,
   resetPreferredOverpassServer,
+  resolvePlaceKind,
 } from "./overpass";
 
 // Fixture, overpass.openstreetmap.fr'den Eskişehir merkezi için alınmış gerçek yanıttan seçilmiş öğelerdir.
@@ -65,6 +66,45 @@ describe("normalizeOverpassResponse", () => {
     expect(byId("node/6574422611")?.phone).toBe("+90222 225 52 55");
   });
 
+  it("shop ve ice_cream öğelerini yeni türlerle ve dessert kategorisiyle alır", () => {
+    expect(byId("node/9732441653")).toMatchObject({ kind: "bakery", categories: ["dessert"], estimatedPrice: 1 });
+    expect(byId("node/9732993017")?.kind).toBe("bakery");
+    expect(byId("node/10676517805")?.kind).toBe("bakery");
+    expect(byId("node/9733273087")).toMatchObject({
+      name: "Madimak",
+      kind: "ice_cream",
+      categories: ["dessert"],
+      estimatedPrice: 1,
+    });
+  });
+
+  it("cuisine etiketi olan fırının kategorileri dessert ile birleşir", () => {
+    const [place] = normalizeOverpassResponse({
+      elements: [{ type: "node", id: 7, lat: 1, lon: 1, tags: { shop: "bakery", name: "B", cuisine: "borek" } }],
+    });
+    expect(place.categories).toEqual(["dessert", "pide"]);
+  });
+
+  it("desteklenmeyen shop ve amenity değerlerini atar", () => {
+    const tagsList = [
+      { shop: "supermarket", name: "M" },
+      { shop: "coffee", name: "K" },
+      { shop: "tea", name: "T" },
+      { amenity: "bar", name: "B" },
+      { amenity: "pub", name: "P" },
+    ];
+    const elements = tagsList.map((tags, i) => ({ type: "node", id: i + 1, lat: 1, lon: 1, tags }));
+    expect(normalizeOverpassResponse({ elements })).toEqual([]);
+  });
+
+  it("amenity ve shop birlikteyse amenity türü belirler", () => {
+    expect(resolvePlaceKind({ amenity: "cafe", shop: "bakery" })).toBe("cafe");
+    expect(resolvePlaceKind({ amenity: "bar", shop: "bakery" })).toBe("bakery");
+    expect(resolvePlaceKind({ shop: "pastry" })).toBe("bakery");
+    expect(resolvePlaceKind({ amenity: "ice_cream" })).toBe("ice_cream");
+    expect(resolvePlaceKind({})).toBeNull();
+  });
+
   it("aynı kimliği tekrar etmez", () => {
     const first = sample.elements[3];
     const doubled = normalizeOverpassResponse({ elements: [first, first, first] });
@@ -119,7 +159,11 @@ describe("buildOverpassQuery", () => {
   it("yarıçap, merkez ve amenity süzgecini içerir", () => {
     const query = buildOverpassQuery({ lat: 39.777, lon: 30.521 }, 800.4);
     expect(query).toContain("around:800,39.777,30.521");
-    expect(query).toContain("restaurant|fast_food|cafe");
+    expect(query).toContain("restaurant|fast_food|cafe|ice_cream");
+    expect(query).toContain('["shop"~"^(bakery|pastry|confectionery)$"]');
+    // İki süzgeç tek birleşimde olmalı; aksi halde `out` yalnızca ikincisini döndürür.
+    expect(query).toMatch(/\(nwr\(.*\];nwr\(.*\];\);out center tags;/);
+    expect(query).not.toMatch(/bar|pub|supermarket|coffee|"tea"/);
     expect(query).toContain("out center tags");
     expect(query).toContain("[out:json]");
   });

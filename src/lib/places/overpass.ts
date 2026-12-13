@@ -58,9 +58,10 @@ const DEFAULT_USER_AGENT = "akilli-restoran-oneri/0.1";
 export function buildOverpassQuery(center: Coordinates, radiusM: number): string {
   const around = `around:${Math.round(radiusM)},${center.lat},${center.lon}`;
   return (
-    `[out:json][timeout:${OVERPASS_QUERY_TIMEOUT_S}];` +
-    `nwr(${around})["amenity"~"^(restaurant|fast_food|cafe)$"];` +
-    `out center tags;`
+    `[out:json][timeout:${OVERPASS_QUERY_TIMEOUT_S}];(` +
+    `nwr(${around})["amenity"~"^(restaurant|fast_food|cafe|ice_cream)$"];` +
+    `nwr(${around})["shop"~"^(bakery|pastry|confectionery)$"];` +
+    `);out center tags;`
   );
 }
 
@@ -117,8 +118,18 @@ function clean(value: string | undefined): string | null {
   return trimmed ? trimmed : null;
 }
 
-function isPlaceKind(value: string | undefined): value is PlaceKind {
-  return PLACE_KINDS.some((kind) => kind === value);
+const AMENITY_KINDS: readonly PlaceKind[] = PLACE_KINDS.filter((kind) => kind !== "bakery");
+const BAKERY_SHOPS: readonly string[] = ["bakery", "pastry", "confectionery"];
+
+/**
+ * Mekan türü. `amenity` öncelikli: bir öğede ikisi de varsa (ör. kafe olan bir fırın) yemek-içme
+ * işlevini `amenity` söyler, `shop` ise yalnızca satış yerini. Desteklenmeyen bir `amenity` varsa
+ * (ör. bar) `shop` yine de bakılır, çünkü sorgu öğeyi `shop` etiketi yüzünden de getirmiş olabilir.
+ */
+export function resolvePlaceKind(tags: Tags): PlaceKind | null {
+  const amenity = AMENITY_KINDS.find((kind) => kind === tags.amenity);
+  if (amenity) return amenity;
+  return BAKERY_SHOPS.includes(tags.shop ?? "") ? "bakery" : null;
 }
 
 /** `addr:*` etiketlerinden tek satırlık adres; kullanılabilir parça yoksa null. */
@@ -158,8 +169,8 @@ export function normalizeOverpassResponse(raw: unknown): Place[] {
     if (!element) continue;
 
     const name = clean(element.tags.name);
-    const amenity = element.tags.amenity;
-    if (!name || !isPlaceKind(amenity)) continue;
+    const kind = resolvePlaceKind(element.tags);
+    if (!name || !kind) continue;
 
     const position: Coordinates | null =
       element.type === "node" && element.lat !== undefined && element.lon !== undefined
@@ -171,15 +182,15 @@ export function normalizeOverpassResponse(raw: unknown): Place[] {
     if (seen.has(id)) continue;
     seen.add(id);
 
-    const categories = deriveCategories(amenity, element.tags.cuisine);
+    const categories = deriveCategories(kind, element.tags.cuisine);
     places.push({
       id,
       name,
-      kind: amenity,
+      kind,
       categories,
       position,
       address: buildAddress(element.tags),
-      estimatedPrice: estimatePrice(amenity, categories),
+      estimatedPrice: estimatePrice(kind, categories),
       openingHours: clean(element.tags.opening_hours),
       phone: clean(element.tags.phone) ?? clean(element.tags["contact:phone"]),
       website: clean(element.tags.website) ?? clean(element.tags["contact:website"]),

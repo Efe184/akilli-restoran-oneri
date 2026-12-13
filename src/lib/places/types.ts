@@ -1,6 +1,6 @@
 import type { Coordinates } from "@/lib/geo";
 
-export const PLACE_KINDS = ["restaurant", "fast_food", "cafe"] as const;
+export const PLACE_KINDS = ["restaurant", "fast_food", "cafe", "bakery", "ice_cream"] as const;
 export type PlaceKind = (typeof PLACE_KINDS)[number];
 
 export const PRICE_LEVELS = [1, 2, 3] as const;

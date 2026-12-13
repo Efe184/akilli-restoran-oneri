@@ -285,6 +285,46 @@
         "name": "Bağçe Kafe",
         "name:en": "Bağçe Cafe"
       }
+    },
+    {
+      "type": "node",
+      "id": 9732441653,
+      "lat": 39.7729229,
+      "lon": 30.5172995,
+      "tags": {
+        "name": "Kervan Pasta Firini",
+        "shop": "pastry"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9732993017,
+      "lat": 39.7756937,
+      "lon": 30.5160112,
+      "tags": {
+        "name": "Esinti Börek",
+        "shop": "bakery"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9733273087,
+      "lat": 39.7724446,
+      "lon": 30.5200595,
+      "tags": {
+        "amenity": "ice_cream",
+        "name": "Madimak"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10676517805,
+      "lat": 39.7744053,
+      "lon": 30.5191479,
+      "tags": {
+        "name": "Tuğba",
+        "shop": "confectionery"
+      }
     }
   ]
 }

@@ -144,17 +144,22 @@ function normalizeKey(raw: string): string {
     .replace(/[\s-]+/g, "_");
 }
 
+/** Türü tek başına "tatlı" anlamına gelen mekanlar: kafe türünün her zaman `cafe` alması gibi `dessert` alırlar. */
+const DESSERT_KINDS: readonly string[] = ["bakery", "ice_cream"];
+
 /**
- * OSM `amenity` ve `cuisine` etiketlerinden kategori listesi türetir.
+ * Mekan türü (`PlaceKind`) ve OSM `cuisine` etiketinden kategori listesi türetir.
  * `cuisine` noktalı virgülle ayrılmış olabilir; eşleşmeyen değerler yok sayılır.
  * Sonuç tekrarsızdır ve ilk görülme sırasını korur.
  */
 export function deriveCategories(
-  amenity: string | undefined,
+  kind: string | undefined,
   cuisine: string | undefined,
 ): CategoryId[] {
   const result = new Set<CategoryId>();
-  if (amenity !== undefined && normalizeKey(amenity) === "cafe") result.add("cafe");
+  const normalizedKind = kind === undefined ? undefined : normalizeKey(kind);
+  if (normalizedKind === "cafe") result.add("cafe");
+  if (normalizedKind !== undefined && DESSERT_KINDS.includes(normalizedKind)) result.add("dessert");
   if (cuisine) {
     for (const part of cuisine.split(";")) {
       const key = normalizeKey(part);
@@ -168,11 +173,11 @@ export function deriveCategories(
 
 /**
  * Tür ve kategoriden fiyat tahmini. Önce türe göre taban belirlenir
- * (fast_food 1, diğerleri 2); seafood 3'e, street_food 1'e çeker.
+ * (fast_food, bakery ve ice_cream 1, diğerleri 2); seafood 3'e, street_food 1'e çeker.
  * seafood ve street_food birlikteyse pahalı olan kazanır.
  */
 export function estimatePrice(kind: PlaceKind, categories: readonly CategoryId[]): PriceLevel {
   if (categories.includes("seafood")) return 3;
   if (categories.includes("street_food")) return 1;
-  return kind === "fast_food" ? 1 : 2;
+  return kind === "fast_food" || kind === "bakery" || kind === "ice_cream" ? 1 : 2;
 }
