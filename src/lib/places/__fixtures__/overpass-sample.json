@@ -1,0 +1,290 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.7 375dc00a",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-13T02:22:14Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "way",
+      "id": 1271234818,
+      "center": {
+        "lat": 39.7778404,
+        "lon": 30.5131667
+      },
+      "tags": {
+        "amenity": "cafe",
+        "building": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5289229757,
+      "lat": 39.7704237,
+      "lon": 30.5174296,
+      "tags": {
+        "amenity": "cafe"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5103370135,
+      "lat": 39.7791108,
+      "lon": 30.5137141,
+      "tags": {
+        "amenity": "cafe",
+        "name": "Kahve Ateşi Kanatlı"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4545219389,
+      "lat": 39.777011,
+      "lon": 30.5160694,
+      "tags": {
+        "addr:postcode": "26700",
+        "addr:street": "porsuk bulvarı no:11-11b",
+        "amenity": "cafe",
+        "brand": "Starbucks",
+        "brand:wikidata": "Q37158",
+        "brand:wikipedia": "en:Starbucks",
+        "cuisine": "coffee_shop",
+        "name": "Starbucks",
+        "official_name": "Starbucks Coffee",
+        "takeaway": "yes",
+        "website": "https://www.starbucks.co.uk/store-locator/18961-197186/adalar-eskisehir",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4604820324,
+      "lat": 39.7813147,
+      "lon": 30.5144016,
+      "tags": {
+        "addr:city": "Eskişehir",
+        "addr:district": "Tepebaşı",
+        "addr:housenumber": "4/d",
+        "addr:postcode": "26000",
+        "addr:street": "Oğuz Sokak",
+        "amenity": "cafe",
+        "cuisine": "regional",
+        "internet_access": "wlan",
+        "name": "Pedal Cafe",
+        "note": "Bike friendly. / Bisiklet dostu / Fietser vriendelijk",
+        "smoking": "no",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6574422611,
+      "lat": 39.7814991,
+      "lon": 30.5157315,
+      "tags": {
+        "addr:city": "Eskişehir",
+        "addr:district": "Tepebaşı",
+        "addr:housenumber": "13",
+        "addr:neighbourhood": "Eskibağlar mahallesi",
+        "addr:postcode": "26000",
+        "addr:street": "Hatboyu-1 Caddesi",
+        "amenity": "fast_food",
+        "cuisine": "burger;fast_food;coffee_shop",
+        "delivery": "yes",
+        "name": "Prime Smash Burger",
+        "outdoor_seating": "yes",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "payment:mastercard": "yes",
+        "payment:visa": "yes",
+        "phone": "+90222 225 52 55",
+        "toilets": "yes",
+        "website": "https://primesmashburger.com/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 8622712575,
+      "lat": 39.7814294,
+      "lon": 30.5154616,
+      "tags": {
+        "addr:city": "Eskişehir",
+        "addr:district": "TEPEBAŞI",
+        "addr:housenumber": "9/D",
+        "addr:neighbourhood": "Eskibağlar mahallesi",
+        "addr:postcode": "26130",
+        "addr:street": "Hatboyu-1 Caddesi",
+        "amenity": "cafe",
+        "cuisine": "coffee_shop;sandwich;coffee;latte;espresso;toast;dessert",
+        "internet_access": "yes",
+        "internet_access:fee": "no",
+        "name": "Walker's Coffee House",
+        "outdoor_seating": "yes",
+        "website": "https://walkers724.com/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9115874426,
+      "lat": 39.7794518,
+      "lon": 30.5133765,
+      "tags": {
+        "addr:housenumber": "63",
+        "addr:street": "Hoşnudiye, İsmet İnönü-1 Blv, 26130 Tepebaşı/Eskişehir",
+        "amenity": "restaurant",
+        "name": "Acıktım",
+        "opening_hours": "Mo-Su 07:30-00:00",
+        "website": "https://aciktimkafedeyiz.com/",
+        "wheelchair": "limited"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9115881525,
+      "lat": 39.7783005,
+      "lon": 30.5163505,
+      "tags": {
+        "addr:housenumber": "4",
+        "addr:street": "Hacet Sk., 26130 Tepebaşı/Eskişehir",
+        "amenity": "restaurant",
+        "name": "Değirmencioğlu Lokanta",
+        "opening_hours": "Mo-Su 07:00-00:00"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6650875086,
+      "lat": 39.7751378,
+      "lon": 30.5182354,
+      "tags": {
+        "amenity": "fast_food",
+        "cuisine": "local",
+        "name": "Coşkun Et & Yaprak Döner"
+      }
+    },
+    {
+      "type": "node",
+      "id": 7054279345,
+      "lat": 39.7754586,
+      "lon": 30.521671,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "turkish",
+        "name": "estadim tantuni"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4244682597,
+      "lat": 39.7749843,
+      "lon": 30.5189102,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "Papağan Çiğbörek"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6612020531,
+      "lat": 39.7808797,
+      "lon": 30.5148818,
+      "tags": {
+        "amenity": "fast_food",
+        "cuisine": "chicken",
+        "name": "Chicky"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9731808565,
+      "lat": 39.7717969,
+      "lon": 30.5155456,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "breakfast",
+        "name": "Doyuran Kahvalti Salonu"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9732017918,
+      "lat": 39.7749195,
+      "lon": 30.5152655,
+      "tags": {
+        "amenity": "fast_food",
+        "brand": "Komagene",
+        "brand:wikidata": "Q108919263",
+        "cuisine": "kebab",
+        "diet:vegetarian": "yes",
+        "name": "Komagene",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13356494696,
+      "lat": 39.7790207,
+      "lon": 30.5155106,
+      "tags": {
+        "addr:city": "Eskişehir",
+        "addr:district": "TEPEBAŞI",
+        "addr:housenumber": "No:38",
+        "addr:neighbourhood": "Hoşnudiye Mahallesi",
+        "addr:postcode": "26130",
+        "addr:street": "Vural Sokak (Barlar Sokağı)",
+        "amenity": "restaurant",
+        "changing_table": "yes",
+        "cuisine": "turkish;kebab;chicken;mumbar;kuzu_şiş;küşleme;şırdan;ciğer;dana_bonfile;kuzu_lokum;kaburga",
+        "delivery": "yes",
+        "diet:chicken": "yes",
+        "diet:halal": "yes",
+        "internet_access": "yes",
+        "internet_access:ssid": "adanalıbekirusta01",
+        "name": "Adanalı Bekir Usta",
+        "opening_hours": "24/7",
+        "outdoor_seating": "yes",
+        "phone": "+905050048148",
+        "reservation": "recommended"
+      }
+    },
+    {
+      "type": "way",
+      "id": 278721402,
+      "center": {
+        "lat": 39.7790463,
+        "lon": 30.507917
+      },
+      "tags": {
+        "addr:city": "Eskişehir",
+        "addr:district": "Tepepazarı",
+        "addr:housenumber": "45",
+        "addr:neighbourhood": "Hoşnudiye",
+        "addr:postcode": "26130",
+        "addr:street": "İstasyon Caddesi",
+        "amenity": "cafe",
+        "building": "yes",
+        "name": "Hacıbaba Çay Bahçesi",
+        "opening_hours": "24/7",
+        "operator": "Çay bahçesi",
+        "phone": "+90 222 226 20 02"
+      }
+    },
+    {
+      "type": "way",
+      "id": 499336903,
+      "center": {
+        "lat": 39.7663397,
+        "lon": 30.4965642
+      },
+      "tags": {
+        "amenity": "cafe",
+        "building": "yes",
+        "cuisine": "cake;chicken;coffee_shop;crepe;friture;ice_cream",
+        "internet_access": "wlan",
+        "name": "Bağçe Kafe",
+        "name:en": "Bağçe Cafe"
+      }
+    }
+  ]
+}
