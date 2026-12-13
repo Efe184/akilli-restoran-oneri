@@ -24,7 +24,7 @@ function TabsList({ className, children, ...props }: TabsPrimitive.List.Props) {
       <TabsPrimitive.Indicator
         data-slot="tabs-indicator"
         className={cn(
-          "absolute top-0.5 bottom-0.5 left-0 w-(--active-tab-width) translate-x-(--active-tab-left) rounded-[calc(var(--radius-control)-0.125rem)] bg-card shadow-raised dark:bg-[#3a3a3c]",
+          "absolute top-0.5 bottom-0.5 left-0 w-(--active-tab-width) translate-x-(--active-tab-left) rounded-[calc(var(--radius-control)-0.125rem)] bg-thumb shadow-raised",
           "transition-[translate,width] duration-300 ease-(--ease-out-soft) motion-reduce:transition-none",
         )}
       />

@@ -41,12 +41,34 @@ describe("layerPalette", () => {
     }
   });
 
-  it("konum doğruluğu mavi kalır, mekan vurgusundan ayrılır", () => {
+  it("konum doğruluğu ve mesafe çemberi mavi, mekan noktaları ve kümeler turuncu", () => {
+    const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const isBlue = (hex: string) => {
+      const [r, , b] = channels(hex);
+      return b > r;
+    };
+    // Turuncu: kırmızı baskın, mavi zayıf, yeşil ikisinin arasında.
+    const isOrange = (hex: string) => {
+      const [r, g, b] = channels(hex);
+      return r > g && g > b && r - b > 150;
+    };
     for (const theme of ["light", "dark"] as const) {
       const p = layerPalette(theme);
-      const [r, , b] = [1, 3, 5].map((i) => parseInt(p.accuracy.slice(i, i + 2), 16));
-      expect(b).toBeGreaterThan(r);
-      expect(p.accuracy).not.toBe(p.topPlace);
+      expect(isBlue(p.accuracy)).toBe(true);
+      expect(isBlue(p.radius)).toBe(true);
+      for (const color of [p.topPlace, p.clusterSmall, p.clusterMedium, p.clusterLarge]) {
+        expect(isOrange(color), `${theme} ${color}`).toBe(true);
+      }
+      // Seçili mekan turuncu ailesinde kalır (koyu temada açık şeftali tonu): sıcak ve mavi değil.
+      const [r, g, b] = channels(p.selected);
+      expect(r > g && g > b).toBe(true);
+    }
+  });
+
+  it("seçili mekan, öneri noktalarından karşıtlıkla da ayrılır", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const p = layerPalette(theme);
+      expect(contrast(p.selected, p.topPlace)).toBeGreaterThanOrEqual(1.4);
     }
   });
 });

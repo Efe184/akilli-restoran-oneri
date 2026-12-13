@@ -36,6 +36,7 @@
   --color-star: var(--star);
   --color-star-stroke: var(--star-stroke);
   --color-location: var(--location);
+  --color-thumb: var(--thumb);
 
   /* Köşe ölçeği: dört değer, her yüzey bunlardan birini kullanır. */
   --radius-control: var(--radius);
@@ -101,12 +102,18 @@
   --card-foreground: #1d1d1f;
   --popover: #ffffff;
   --popover-foreground: #1d1d1f;
-  /* Vurgu rengi: yanık turuncu. Beyaz metinle 4,98:1, panel zemininde metin olarak 4,6:1. */
-  --primary: #c34700;
+  /*
+   * Arayüz vurgusu: Apple sistem mavisi ailesi. Saf #007AFF beyaz üstünde 4,0:1 kaldığı için bir ton
+   * koyusu: beyaz zeminde metin ve beyaz metinli dolgu 5,31:1, panel zemininde (#f6f6f8) 4,92:1.
+   * Turuncu haritadaki mekanlara ayrılmıştır (layer-palette.ts).
+   */
+  --primary: #0068d6;
   --primary-foreground: #ffffff;
   --tint: color-mix(in srgb, var(--primary) 12%, transparent);
-  /* Hafif turuncu dolgunun üstündeki metin; düz vurgu rengi o zeminde 4,5:1'in altında kalırdı (5,25:1). */
-  --tint-foreground: #a33b00;
+  /* Hafif mavi dolgunun üstündeki metin; düz vurgu o zeminde 4,16:1 kalırdı (bu ton 5,32:1). */
+  --tint-foreground: #0058b8;
+  /* Parçalı kontrolün ve seçenek grubunun seçili "başparmağı". */
+  --thumb: #ffffff;
   --secondary: rgb(118 118 128 / 0.12);
   --secondary-foreground: #1d1d1f;
   --muted: rgb(118 118 128 / 0.12);
@@ -146,11 +153,17 @@
   --card-foreground: #f5f5f7;
   --popover: #2c2c2e;
   --popover-foreground: #f5f5f7;
-  /* Koyu temada daha açık turuncu; üstündeki metin koyu (9:1), panel zemininde metin olarak 7,3:1. */
-  --primary: #f79040;
-  --primary-foreground: #1d1d1f;
+  /*
+   * Koyu temada Apple'ın erişilebilir koyu mavisi (#409CFF; #0A84FF'nin yüksek karşıtlık eşi):
+   * koyu panelde metin olarak 6,01:1. #0A84FF beyaz metinle 3,65:1 kaldığı için dolgulu düğmelerde
+   * metin koyu laciverttir (6,20:1).
+   */
+  --primary: #409cff;
+  --primary-foreground: #0b1a2b;
   --tint: color-mix(in srgb, var(--primary) 18%, transparent);
-  --tint-foreground: #f79040;
+  --tint-foreground: #409cff;
+  /* Lacivert başparmak: üstündeki mavi metin 4,54:1 (gri #3a3a3c'de 4,01:1 kalırdı). */
+  --thumb: #1a3350;
   --secondary: rgb(118 118 128 / 0.24);
   --secondary-foreground: #f5f5f7;
   --muted: rgb(118 118 128 / 0.24);
@@ -413,7 +426,8 @@
     --border: rgb(0 0 0 / 0.45);
     --input: rgb(0 0 0 / 0.6);
     --fill: rgb(118 118 128 / 0.22);
-    --primary: #9e3900;
+    --primary: #0050a8;
+    --tint-foreground: #00489a;
   }
   .dark {
     --material-thick: #000000;
@@ -423,7 +437,8 @@
     --border: rgb(255 255 255 / 0.5);
     --input: rgb(255 255 255 / 0.6);
     --fill: rgb(118 118 128 / 0.4);
-    --primary: #ffa463;
+    --primary: #7ab8ff;
+    --tint-foreground: #7ab8ff;
   }
   .material-thick,
   .material-regular,

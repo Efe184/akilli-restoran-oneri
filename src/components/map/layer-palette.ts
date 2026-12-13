@@ -16,35 +16,37 @@ export interface LayerPalette {
   selected: string;
 }
 
-// Mekanlar arayüzün vurgu rengiyle (yanık turuncu) çizilir; kullanıcının konumu ve doğruluk çemberi
-// mavi kalır ki iki anlam karışmasın. Kümeler beyaz sayıyla en az 4,5:1 verecek kadar koyu turuncu,
-// diğer mekanlar nötr gri, seçili mekan ise vurgunun en koyu tonu (açık zeminde 7:1).
+// Apple Haritalar düzeni: arayüz mavi, mekanlar canlı turuncu (sistem turuncusu #FF9500 ailesi).
+// Küme sayısı turuncunun üstünde koyu yazılır (beyaz yazı canlı turuncuda 2,2:1 kalırdı; koyu 6–9:1).
+// Seçili mekan turuncunun koyu, doygun kırmızımsı tonudur: hem turuncu noktalardan hem mavi konum
+// noktasından ayrılır; listede aynı mekan arayüz mavisiyle, haritada adıyla birlikte gösterilir.
+// Mesafe çemberi arayüz mavisiyle, doğruluk çemberi konum mavisiyle çizilir; mekanlar turuncu kalır.
 const LIGHT: LayerPalette = {
-  radius: "#c34700",
+  radius: "#0068d6",
   accuracy: "#0a6cff",
-  clusterSmall: "#c2560d",
-  clusterMedium: "#b04e0a",
-  clusterLarge: "#8f3f06",
-  clusterText: "#ffffff",
+  clusterSmall: "#ffad33",
+  clusterMedium: "#ff9500",
+  clusterLarge: "#f57c00",
+  clusterText: "#1d1d1f",
   outline: "#ffffff",
-  topPlace: "#df5f0c",
+  topPlace: "#ff8a00",
   otherPlace: "#7c7c82",
-  selected: "#8a3300",
+  selected: "#d23f00",
 };
 
-// Koyu zeminde vurgu açılır; seçili mekan en açık ton olur (koyu zeminde en çok o öne çıkar),
-// kenar çizgisi zeminden ayrılmak için panel rengiyle aynı koyu gridir.
+// Koyu zeminde turuncu zaten parlak (8:1); kenar çizgisi panel rengiyle aynı koyu gridir. Seçili mekan
+// en açık ton olur (koyu zeminde en çok o öne çıkar) ve çevresindeki halo ile turuncu noktalardan ayrılır.
 const DARK: LayerPalette = {
-  radius: "#f79040",
+  radius: "#409cff",
   accuracy: "#3b8cff",
-  clusterSmall: "#c2560d",
-  clusterMedium: "#a3470a",
-  clusterLarge: "#833807",
-  clusterText: "#ffffff",
+  clusterSmall: "#ffb340",
+  clusterMedium: "#ff9f0a",
+  clusterLarge: "#ff8a00",
+  clusterText: "#1d1d1f",
   outline: "#1c1c1e",
-  topPlace: "#f79040",
+  topPlace: "#ff9f0a",
   otherPlace: "#8e8e93",
-  selected: "#ffc08a",
+  selected: "#ffd2a1",
 };
 
 export function layerPalette(theme: ResolvedTheme): LayerPalette {

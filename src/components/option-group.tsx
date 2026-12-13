@@ -38,7 +38,7 @@ export function OptionGroup<V extends string>({ label, options, value, onChange,
             className={cn(
               "pressable inline-flex size-9 items-center justify-center rounded-control text-caption font-bold tracking-wide outline-none max-md:size-11",
               "focus-visible:ring-3 focus-visible:ring-ring/60 [&_svg]:size-[1.125rem]",
-              pressed ? "bg-card text-primary shadow-raised dark:bg-[#3a3a3c]" : "text-foreground/75 hover:bg-fill hover:text-foreground active:bg-fill-strong",
+              pressed ? "bg-thumb text-primary shadow-raised" : "text-foreground/75 hover:bg-fill hover:text-foreground active:bg-fill-strong",
             )}
           >
             {option.content}
