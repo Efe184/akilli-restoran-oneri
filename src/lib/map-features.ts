@@ -1,5 +1,6 @@
 import { circleRing, type Coordinates } from "@/lib/geo";
 import type { ScoredPlace } from "@/lib/scoring";
+import type { PlaceSnapshot } from "@/lib/user-data";
 
 export const EMPTY_COLLECTION: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -50,4 +51,21 @@ export function selectedToFeatureCollection(
   const index = ranked.findIndex((scored) => scored.place.id === selectedId);
   if (index === -1) return { type: "FeatureCollection", features: [] };
   return { type: "FeatureCollection", features: [pointFeature(ranked[index], index + 1, topCount)] };
+}
+
+/** Arama alanı dışındaki (anlık görüntüden açılan) mekanın vurgu noktası; yoksa boş. */
+export function snapshotToFeatureCollection(
+  snapshot: Pick<PlaceSnapshot, "id" | "name" | "position"> | null,
+): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  if (!snapshot) return { type: "FeatureCollection", features: [] };
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        properties: { id: snapshot.id, name: snapshot.name, outOfArea: true },
+        geometry: { type: "Point", coordinates: [snapshot.position.lon, snapshot.position.lat] },
+      },
+    ],
+  };
 }

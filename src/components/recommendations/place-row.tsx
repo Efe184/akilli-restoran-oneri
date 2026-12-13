@@ -38,6 +38,7 @@ function PlaceRowImpl({ scored, rank, selected, onSelect }: PlaceRowProps) {
 
   return (
     <li
+      data-place-id={place.id}
       className={cn(
         "flex items-start rounded-lg border transition-colors hover:bg-muted/60",
         selected ? "border-primary bg-muted" : "border-transparent",

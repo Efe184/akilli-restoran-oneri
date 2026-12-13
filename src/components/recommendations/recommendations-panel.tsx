@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { PlaceDetail } from "@/components/place-detail/place-detail";
 import { Button } from "@/components/ui/button";
 import { refetchPlaces } from "@/hooks/use-places-sync";
@@ -19,7 +19,13 @@ import { useUserDataStore } from "@/stores/user-data-store";
 import { ListMessage, LoadingSkeleton } from "./list-states";
 import { PlaceRow } from "./place-row";
 
-export function RecommendationsPanel({ ranked }: { ranked: ScoredPlace[] }) {
+interface RecommendationsPanelProps {
+  ranked: ScoredPlace[];
+  /** Panelin kendi kaydırma kapsayıcısı (sekme içeriği); liste konumunu saklamak için. */
+  scrollRef: RefObject<HTMLElement | null>;
+}
+
+export function RecommendationsPanel({ ranked, scrollRef }: RecommendationsPanelProps) {
   const t = useT();
   const locationStatus = useLocationStore((s) => s.status);
   const hasPosition = useLocationStore((s) => s.position !== null);
@@ -31,6 +37,10 @@ export function RecommendationsPanel({ ranked }: { ranked: ScoredPlace[] }) {
   const favorites = useUserDataStore((s) => s.favorites);
   const ratings = useUserDataStore((s) => s.ratings);
   const [expanded, setExpanded] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const savedScroll = useRef(0);
+  const lastViewedId = useRef<string | null>(null);
+  const wasDetailOpen = useRef(false);
 
   const state = deriveListState({
     locationStatus,
@@ -49,12 +59,43 @@ export function RecommendationsPanel({ ranked }: { ranked: ScoredPlace[] }) {
 
   // Seçili mekan varsa liste yerine detay açılır; mekan ne listede ne kayıtlarda ise liste gösterilir.
   const detailTarget = resolveDetailTarget(selectedId, ranked, { favorites, ratings });
+  const detailOpen = detailTarget !== null;
+
+  // Liste ve detay aynı kaydırma kapsayıcısını paylaşır; detay açılınca liste DOM'dan kalktığı için
+  // tarayıcı konumu sıfırlar. Bu yüzden konum kaydırılırken saklanır ve dönüşte geri yüklenir.
+  // Liste DOM'da yokken (detay açık) gelen kaydırma olayları yok sayılır.
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const onScroll = () => {
+      if (listRef.current) savedScroll.current = scroller.scrollTop;
+    };
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => scroller.removeEventListener("scroll", onScroll);
+  }, [scrollRef]);
+
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    if (detailOpen) {
+      lastViewedId.current = selectedId;
+      scroller.scrollTop = 0;
+    } else if (wasDetailOpen.current) {
+      scroller.scrollTop = savedScroll.current;
+      // Az önce bakılan satır, konum değişmiş olsa bile görünür kalsın.
+      const id = lastViewedId.current;
+      const row = id ? listRef.current?.querySelector(`[data-place-id="${CSS.escape(id)}"]`) : null;
+      row?.scrollIntoView({ block: "nearest" });
+    }
+    wasDetailOpen.current = detailOpen;
+  }, [detailOpen, selectedId, scrollRef]);
+
   if (detailTarget) {
     return <PlaceDetail target={detailTarget} onBack={() => selectPlace(null)} />;
   }
 
   return (
-    <div className="flex flex-col gap-3 p-3">
+    <div ref={listRef} className="flex flex-col gap-3 p-3">
       <div className="flex items-center justify-between gap-2 px-1">
         <h2 className="text-base font-semibold tracking-tight">{t("recommendationsTitle")}</h2>
         {placesStatus === "loading" && state === "ready" && (

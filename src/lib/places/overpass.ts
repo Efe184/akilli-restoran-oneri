@@ -3,16 +3,51 @@ import { deriveCategories, estimatePrice } from "./categories";
 import { PLACE_KINDS, type Place, type PlaceKind } from "./types";
 
 /**
- * Sırayla denenen herkese açık Overpass sunucuları. 2026-12-13'te gerçek istekle
- * doğrulananlar; kumi.systems ve private.coffee "runtime error" döndüğü için yok.
+ * Gecikmeli yarışta denenen herkese açık sunucular; sıra tercih sırasıdır.
+ * Doğrulama 2026-12-13, Eskişehir merkezi, 150 m, amenity=cafe, gerçek istek:
+ * - overpass-api.de: resmi örnek, kullanım koşulları uygulamalara pek izin vermiyor; o gün 25 sn'de yanıtsız.
+ * - overpass.openstreetmap.fr: 3/3 geçerli JSON, ~0,6 sn, veri güncel; OSM wiki listesinde YOK, kullanım koşulu doğrulanamadı.
+ * - ovp.dresel.systems: 2/3 geçerli (biri duplicate_query hatası), 0,6-1,1 sn, veri günlük güncellenir (~30 sa eski); wiki: ücretsiz, anahtarsız.
+ * - maps.vk.com: 2/3 geçerli (biri 504), ~10 sn, veri güncel; wiki: her projede serbest. Yavaş olduğu için son çare.
+ * overpass.private.coffee ve overpass.kumi.systems 200 dönüp "runtime error" HTML'i verdiği için yok.
  */
 export const OVERPASS_SERVERS: readonly string[] = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.openstreetmap.fr/api/interpreter",
+  "https://ovp.dresel.systems/api/interpreter",
+  "https://maps.vk.com/osm/tools/overpass/api/interpreter",
 ];
+
+interface BoundingBox {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+}
+
+/**
+ * Yalnızca bir bölgeyi kapsayan sunucular. Kapsam dışı bir noktada bu sunucu hızlıca
+ * "geçerli ama boş" yanıt verip yarışı kazanır; bu yüzden merkez kutunun dışındaysa denenmez.
+ * dresel Avrupa uzantısı: Türkiye'yi (26-45 D, 36-42 K) kapsayan geniş kutu.
+ */
+const SERVER_COVERAGE: Readonly<Record<string, BoundingBox>> = {
+  "https://ovp.dresel.systems/api/interpreter": { south: 34, west: -25, north: 72, east: 45 },
+};
+
+function covers(server: string, center: Coordinates): boolean {
+  const box = SERVER_COVERAGE[server];
+  if (!box) return true;
+  return center.lat >= box.south && center.lat <= box.north && center.lon >= box.west && center.lon <= box.east;
+}
 
 /** Sıradaki sunucuya da istek açmadan önce ilk sunucuyu bekleme süresi. */
 export const OVERPASS_HEDGE_DELAY_MS = 3_000;
+/**
+ * Aynı anda açık kalabilecek istek sayısı. Hepsi yavaşsa bile en fazla 3 sunucuya yüklenilir;
+ * yer boşalınca (hata ya da zaman aşımı) sıradaki başlar. Herkese açık sunucuların
+ * IP başına eşzamanlı sorgu sınırı olabiliyor (dresel: 4).
+ */
+export const OVERPASS_MAX_PARALLEL = 3;
 /** Tek bir sunucu isteğinin istemci tarafı zaman aşımı. */
 export const OVERPASS_ATTEMPT_TIMEOUT_MS = 12_000;
 /** Sunucuya söylenen sorgu zaman aşımı (sn); istemci zaman aşımından kısa olmalı. */
@@ -168,9 +203,10 @@ export function resetPreferredOverpassServer(): void {
   preferredServer = null;
 }
 
-function orderServers(servers: readonly string[]): string[] {
-  if (preferredServer === null || !servers.includes(preferredServer)) return [...servers];
-  return [preferredServer, ...servers.filter((server) => server !== preferredServer)];
+function orderServers(servers: readonly string[], center: Coordinates): string[] {
+  const usable = servers.filter((server) => covers(server, center));
+  if (preferredServer === null || !usable.includes(preferredServer)) return usable;
+  return [preferredServer, ...usable.filter((server) => server !== preferredServer)];
 }
 
 /** Sunucu 200 dönüp gövdede hata bildirebiliyor; bu yüzden gövde de doğrulanır. */
@@ -232,7 +268,7 @@ export function fetchPlacesFromOverpass(
     fetchImpl = fetch,
   } = options;
   const query = buildOverpassQuery(center, radiusM);
-  const ordered = orderServers(servers);
+  const ordered = orderServers(servers, center);
   const cancelLosers = new AbortController();
   if (ordered.length === 0) return Promise.reject(new Error("Overpass sunucu listesi boş"));
 
@@ -270,7 +306,12 @@ export function fetchPlacesFromOverpass(
         },
       );
 
-      if (nextIndex < ordered.length) hedgeTimer = setTimeout(startNext, hedgeDelayMs);
+      // Üst sınıra ulaşıldıysa zamanlayıcı yeni istek açmaz; bir istek bitince zaten sıradaki başlar.
+      if (nextIndex < ordered.length) {
+        hedgeTimer = setTimeout(() => {
+          if (running < OVERPASS_MAX_PARALLEL) startNext();
+        }, hedgeDelayMs);
+      }
     };
 
     startNext();

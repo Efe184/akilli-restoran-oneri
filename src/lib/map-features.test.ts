@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { circleCollection, placesToFeatureCollection, selectedToFeatureCollection } from "./map-features";
+import { circleCollection, placesToFeatureCollection, selectedToFeatureCollection, snapshotToFeatureCollection } from "./map-features";
 import type { Place } from "./places/types";
 import type { ScoredPlace } from "./scoring";
 
@@ -73,5 +73,16 @@ describe("circleCollection", () => {
     const fc = circleCollection({ lat: 39.77, lon: 30.52 }, 1500);
     expect(fc.features).toHaveLength(1);
     expect(fc.features[0].geometry.type).toBe("Polygon");
+  });
+});
+
+describe("snapshotToFeatureCollection", () => {
+  it("anlık görüntü yoksa boş koleksiyon döner", () => {
+    expect(snapshotToFeatureCollection(null).features).toEqual([]);
+  });
+  it("tek nokta üretir: [lon, lat] sırası ve ad", () => {
+    const [feature] = snapshotToFeatureCollection({ id: "node/9", name: "Uzak", position: { lat: 10, lon: 20 } }).features;
+    expect(feature.geometry.coordinates).toEqual([20, 10]);
+    expect(feature.properties).toMatchObject({ id: "node/9", name: "Uzak", outOfArea: true });
   });
 });

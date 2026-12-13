@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveDetailTarget } from "./detail-target";
+import { outOfAreaSnapshot, resolveDetailTarget } from "./detail-target";
 import type { Place } from "./places/types";
 import { scorePlace } from "./scoring";
 import { DEFAULT_PREFERENCES } from "./preferences";
@@ -39,5 +39,19 @@ describe("resolveDetailTarget", () => {
 
   it("hiçbir kaynakta yoksa null", () => {
     expect(resolveDetailTarget("node/404", [], empty)).toBeNull();
+  });
+});
+
+describe("outOfAreaSnapshot", () => {
+  const snapshot = { id: "node/9", name: "Uzak", kind: "cafe" as const, categories: [], position: { lat: 1, lon: 1 }, address: null };
+  const data: UserData = { favorites: { "node/9": { savedAt: "2026-01-01T00:00:00Z", place: snapshot } }, ratings: {} };
+
+  it("listede olmayan seçili favori için anlık görüntüyü döner", () => {
+    expect(outOfAreaSnapshot("node/9", [], data)).toEqual(snapshot);
+  });
+  it("seçim yoksa ya da mekan listedeyse null", () => {
+    expect(outOfAreaSnapshot(null, [], data)).toBeNull();
+    expect(scored).not.toBeNull();
+    expect(outOfAreaSnapshot("node/1", scored ? [scored] : [], empty)).toBeNull();
   });
 });

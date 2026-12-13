@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FavoritesPanel } from "@/components/favorites-panel";
 import { PreferencesPanel } from "@/components/preferences-panel";
 import { RecommendationsPanel } from "@/components/recommendations/recommendations-panel";
@@ -18,6 +18,7 @@ function isTabId(value: unknown): value is TabId {
 /** Sol panel: üç sekme. Sekme çubuğu sabit, içerik kendi içinde kayar. */
 export function SidePanel({ ranked }: { ranked: ScoredPlace[] }) {
   const t = useT();
+  const recommendationsScrollRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<TabId>("recommendations");
   const selectedId = usePlacesStore((s) => s.selectedPlaceId);
   const [seenSelectedId, setSeenSelectedId] = useState(selectedId);
@@ -42,8 +43,8 @@ export function SidePanel({ ranked }: { ranked: ScoredPlace[] }) {
         <TabsTrigger value="preferences">{t("tabPreferences")}</TabsTrigger>
         <TabsTrigger value="favorites">{t("tabFavorites")}</TabsTrigger>
       </TabsList>
-      <TabsContent value="recommendations" className="min-h-0 overflow-y-auto">
-        <RecommendationsPanel ranked={ranked} />
+      <TabsContent ref={recommendationsScrollRef} value="recommendations" className="min-h-0 overflow-y-auto">
+        <RecommendationsPanel ranked={ranked} scrollRef={recommendationsScrollRef} />
       </TabsContent>
       <TabsContent value="preferences" className="min-h-0 overflow-y-auto">
         <PreferencesPanel />

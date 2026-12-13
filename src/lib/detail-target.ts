@@ -21,3 +21,16 @@ export function resolveDetailTarget(
   const snapshot = userData.ratings[selectedId]?.place ?? userData.favorites[selectedId]?.place;
   return snapshot ? { kind: "snapshot", snapshot } : null;
 }
+
+/**
+ * Haritada ayrıca işaretlenmesi gereken anlık görüntü: yalnızca detay, sıralı listede olmayan
+ * bir mekan için (anlık görüntüden) açıkken dolu; detay kapanınca ya da başka mekan seçilince `null`.
+ */
+export function outOfAreaSnapshot(
+  selectedId: string | null,
+  ranked: readonly ScoredPlace[],
+  userData: UserData,
+): PlaceSnapshot | null {
+  const target = resolveDetailTarget(selectedId, ranked, userData);
+  return target?.kind === "snapshot" ? target.snapshot : null;
+}

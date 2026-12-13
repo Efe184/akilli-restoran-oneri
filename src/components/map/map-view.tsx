@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type Popup } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { outOfAreaSnapshot } from "@/lib/detail-target";
 import type { Coordinates } from "@/lib/geo";
 import { LIBERTY_STYLE_URL } from "@/lib/map-style";
 import type { ResolvedTheme } from "@/lib/theme";
@@ -10,12 +11,14 @@ import {
   circleCollection,
   placesToFeatureCollection,
   selectedToFeatureCollection,
+  snapshotToFeatureCollection,
 } from "@/lib/map-features";
 import { MAX_LISTED, TOP_COUNT } from "@/lib/recommendations";
 import type { ScoredPlace } from "@/lib/scoring";
 import { useLocationStore } from "@/stores/location-store";
 import { usePlacesStore } from "@/stores/places-store";
 import { usePreferencesStore } from "@/stores/preferences-store";
+import { useUserDataStore } from "@/stores/user-data-store";
 import { layerPalette } from "./layer-palette";
 import { attachPlaceInteractions, createPopup } from "./map-interactions";
 import {
@@ -104,11 +107,18 @@ export default function MapView({
   const maxDistanceM = usePreferencesStore((s) => s.maxDistanceM);
   const selectedId = usePlacesStore((s) => s.selectedPlaceId);
   const focusTarget = usePlacesStore((s) => s.focusTarget);
+  const favorites = useUserDataStore((s) => s.favorites);
+  const ratings = useUserDataStore((s) => s.ratings);
 
   const listed = useMemo(() => ranked.slice(0, MAX_LISTED), [ranked]);
   const selectedPlace = useMemo(
     () => listed.find((scored) => scored.place.id === selectedId)?.place ?? null,
     [listed, selectedId],
+  );
+  // Arama alanı dışındaki favori açıkken o konum ayrıca işaretlenir ve adı gösterilir.
+  const outOfArea = useMemo(
+    () => outOfAreaSnapshot(selectedId, listed, { favorites, ratings }),
+    [selectedId, listed, favorites, ratings],
   );
 
   // Haritayı bir kez kur, bileşen kaldırılınca temizle.
@@ -177,8 +187,11 @@ export default function MapView({
 
   const placesData = useMemo(() => placesToFeatureCollection(listed, TOP_COUNT), [listed]);
   const selectedData = useMemo(
-    () => selectedToFeatureCollection(listed, selectedId, TOP_COUNT),
-    [listed, selectedId],
+    () =>
+      outOfArea
+        ? snapshotToFeatureCollection(outOfArea)
+        : selectedToFeatureCollection(listed, selectedId, TOP_COUNT),
+    [outOfArea, listed, selectedId],
   );
   const radiusData = useMemo(() => circleCollection(position, maxDistanceM), [position, maxDistanceM]);
   const accuracyData = useMemo(() => circleCollection(position, accuracy), [position, accuracy]);
@@ -226,9 +239,10 @@ export default function MapView({
   }, [recenterSignal]);
 
   // Seçili mekanın adı kalıcı açılır kutuda görünür.
-  const selectedLat = selectedPlace?.position.lat;
-  const selectedLon = selectedPlace?.position.lon;
-  const selectedName = selectedPlace?.name;
+  const popupPlace = selectedPlace ?? outOfArea;
+  const selectedLat = popupPlace?.position.lat;
+  const selectedLon = popupPlace?.position.lon;
+  const selectedName = popupPlace?.name;
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !loaded) return;

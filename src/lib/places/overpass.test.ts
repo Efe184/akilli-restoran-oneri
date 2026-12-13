@@ -5,6 +5,7 @@ import {
   buildOverpassQuery,
   fetchPlacesFromOverpass,
   normalizeOverpassResponse,
+  OVERPASS_MAX_PARALLEL,
   resetPreferredOverpassServer,
 } from "./overpass";
 
@@ -241,6 +242,79 @@ describe("fetchPlacesFromOverpass", () => {
     const second = vi.fn<typeof fetch>().mockResolvedValue(okResponse());
     await fetchPlacesFromOverpass(center, 300, { servers, fetchImpl: second });
     expect(calledUrls(second)).toEqual([servers[1]]);
+  });
+
+  describe("üç ve daha fazla sunucu", () => {
+    const three = [...servers, "https://c.example/api"];
+
+    it("ilk iki sunucu asılı kalırsa üçüncü 2×gecikme sonra başlar, kazanır, diğer ikisi iptal edilir", async () => {
+      const signals: (AbortSignal | null | undefined)[] = [];
+      const fetchImpl = vi
+        .fn<typeof fetch>()
+        .mockImplementationOnce((input, init) => {
+          signals.push(init?.signal);
+          return hang(input, init);
+        })
+        .mockImplementationOnce((input, init) => {
+          signals.push(init?.signal);
+          return hang(input, init);
+        })
+        .mockResolvedValueOnce(okResponse());
+
+      const pending = fetchPlacesFromOverpass(center, 300, { servers: three, hedgeDelayMs: 3_000, fetchImpl });
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(2_999);
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect((await pending).length).toBeGreaterThan(0);
+      expect(calledUrls(fetchImpl)).toEqual(three);
+      expect(signals.map((signal) => signal?.aborted)).toEqual([true, true]);
+    });
+
+    it("hepsi başarısız olursa hata tüm sunucu adlarını içerir", async () => {
+      const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response("x", { status: 503 }));
+      await expect(fetchPlacesFromOverpass(center, 300, { servers: three, fetchImpl })).rejects.toThrow(
+        /a\.example: HTTP 503; b\.example: HTTP 503; c\.example: HTTP 503/,
+      );
+      expect(fetchImpl).toHaveBeenCalledTimes(3);
+    });
+
+    it("eşzamanlı açık istek sayısı üst sınırı aşmaz", async () => {
+      const four = [...three, "https://d.example/api"];
+      const fetchImpl = vi.fn<typeof fetch>().mockImplementation(hang);
+      const pending = fetchPlacesFromOverpass(center, 300, {
+        servers: four,
+        hedgeDelayMs: 1_000,
+        timeoutMs: 10_000,
+        fetchImpl,
+      });
+      const assertion = expect(pending).rejects.toThrow(/d\.example: zaman aşımı/);
+
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(fetchImpl).toHaveBeenCalledTimes(OVERPASS_MAX_PARALLEL);
+      // İlk istek zaman aşımına uğrayınca yer açılır ve dördüncü başlar.
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(fetchImpl).toHaveBeenCalledTimes(4);
+      await vi.advanceTimersByTimeAsync(20_000);
+      await assertion;
+    });
+
+    it("kapsamı sınırlı sunucu, kapsam dışı merkezde denenmez", async () => {
+      const regional = "https://ovp.dresel.systems/api/interpreter";
+      const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => okResponse());
+      await fetchPlacesFromOverpass({ lat: 40.7, lon: -74 }, 300, {
+        servers: [regional, "https://a.example/api"],
+        fetchImpl,
+      });
+      expect(calledUrls(fetchImpl)).toEqual(["https://a.example/api"]);
+
+      resetPreferredOverpassServer();
+      fetchImpl.mockClear();
+      await fetchPlacesFromOverpass(center, 300, { servers: [regional, "https://a.example/api"], fetchImpl });
+      expect(calledUrls(fetchImpl)).toEqual([regional]);
+    });
   });
 
   it("boş sunucu listesinde hata fırlatır", async () => {
