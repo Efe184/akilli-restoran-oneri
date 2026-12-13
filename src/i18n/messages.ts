@@ -138,6 +138,9 @@ export const messages = {
     favoritesList: "Favori ve oylanan mekanlar",
     favoritesOpen: "{name} detayını aç",
     favoritesUserPrice: "Fiyat: {price}",
+    chatPatchDistance: "Maksimum mesafe: {distance}",
+    chatPatchCategories: "Mutfak: {categories}",
+    chatPatchPrice: "Fiyat: {range}",
   },
   en: {
     appName: "Smart Restaurant Finder",
@@ -278,6 +281,9 @@ export const messages = {
     favoritesList: "Liked and rated places",
     favoritesOpen: "Open details of {name}",
     favoritesUserPrice: "Price: {price}",
+    chatPatchDistance: "Maximum distance: {distance}",
+    chatPatchCategories: "Cuisine: {categories}",
+    chatPatchPrice: "Price: {range}",
   },
 } as const;
 
