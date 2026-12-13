@@ -2,11 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { ChatSegment } from "@/lib/chat/types";
 import type { ScoredPlace } from "@/lib/scoring";
 import {
-  collapseRetries,
   ERROR_VIEW,
   indexRanked,
   isNearBottom,
-  lastUserText,
   mentionedPlaces,
   resolvePlace,
   shouldShowCounter,
@@ -61,23 +59,6 @@ describe("ERROR_VIEW", () => {
   });
 });
 
-describe("lastUserText", () => {
-  it("en son kullanıcı mesajını bulur", () => {
-    expect(
-      lastUserText([
-        { role: "user", content: "ilk" },
-        { role: "assistant", content: "cevap" },
-        { role: "user", content: "son" },
-        { role: "assistant", content: "" },
-      ]),
-    ).toBe("son");
-  });
-
-  it("kullanıcı mesajı yoksa null", () => {
-    expect(lastUserText([])).toBeNull();
-  });
-});
-
 describe("isNearBottom", () => {
   it("alttan eşik kadar yakınsa en altta sayılır", () => {
     expect(isNearBottom({ scrollTop: 560, clientHeight: 400, scrollHeight: 1000 })).toBe(true);
@@ -94,22 +75,5 @@ describe("shouldShowCounter", () => {
     expect(shouldShowCounter(399, 500)).toBe(false);
     expect(shouldShowCounter(400, 500)).toBe(true);
     expect(shouldShowCounter(500, 500)).toBe(true);
-  });
-});
-
-describe("collapseRetries", () => {
-  const user = (content: string) => ({ role: "user" as const, content, status: "done" });
-  const failed = { role: "assistant" as const, content: "", status: "error" };
-  const reply = (content: string) => ({ role: "assistant" as const, content, status: "done" });
-
-  it("cevapsız düşüp aynı metinle yeniden gönderilen mesajı bir kez gösterir", () => {
-    const messages = [user("a"), failed, user("a"), failed, user("a"), reply("tamam")];
-    expect(collapseRetries(messages)).toEqual([failed, failed, user("a"), reply("tamam")]);
-  });
-
-  it("metni yarıda kalan yanıtı ve farklı metinli yeni mesajı korur", () => {
-    const partial = { role: "assistant" as const, content: "yarım", status: "error" };
-    expect(collapseRetries([user("a"), partial, user("a")])).toHaveLength(3);
-    expect(collapseRetries([user("a"), failed, user("b")])).toHaveLength(3);
   });
 });

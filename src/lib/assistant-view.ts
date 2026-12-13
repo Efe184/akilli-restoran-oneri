@@ -1,5 +1,5 @@
 import type { MessageKey } from "@/i18n/messages";
-import type { ChatErrorCode, ChatRole, ChatSegment } from "@/lib/chat/types";
+import type { ChatErrorCode, ChatSegment } from "@/lib/chat/types";
 import type { ScoredPlace } from "@/lib/scoring";
 
 /**
@@ -59,14 +59,6 @@ export const ERROR_VIEW: Record<ChatErrorCode, ErrorView> = {
   network_error: { messageKey: "chatErrorNetwork", retry: true },
 };
 
-/** "Tekrar dene" için son kullanıcı mesajı; yoksa `null`. */
-export function lastUserText(messages: readonly { role: ChatRole; content: string }[]): string | null {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    if (messages[i].role === "user") return messages[i].content;
-  }
-  return null;
-}
-
 /** Bu kadar pikselden yakınsa kullanıcı "en altta" sayılır; yeni içerik onu aşağıda tutar. */
 export const STICK_THRESHOLD_PX = 48;
 
@@ -82,24 +74,4 @@ export const COUNTER_RATIO = 0.8;
 
 export function shouldShowCounter(length: number, max: number, ratio = COUNTER_RATIO): boolean {
   return length >= Math.floor(max * ratio);
-}
-
-interface MessageLike {
-  role: ChatRole;
-  content: string;
-  status: string;
-}
-
-/**
- * "Tekrar dene" aynı metni yeni bir mesaj olarak gönderir. Yanıtı hiç gelmeden düşen bir kullanıcı
- * mesajı, hemen ardından aynı metinle yeniden gönderildiyse görünümde tekrar çizilmez.
- */
-export function collapseRetries<T extends MessageLike>(messages: readonly T[]): T[] {
-  return messages.filter((message, i) => {
-    if (message.role !== "user") return true;
-    const reply = messages[i + 1];
-    const next = messages[i + 2];
-    const failedWithoutText = reply?.role === "assistant" && reply.status === "error" && reply.content.trim() === "";
-    return !(failedWithoutText && next?.role === "user" && next.content === message.content);
-  });
 }

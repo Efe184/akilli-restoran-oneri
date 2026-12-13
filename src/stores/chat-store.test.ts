@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences";
 import type { ScoredPlace } from "@/lib/scoring";
 import { CHAT_ERROR_CODES, CHAT_LIMITS, type ChatRequest } from "@/lib/chat/types";
-import { useChatStore, type ChatSnapshot } from "./chat-store";
+import { buildTurns, useChatStore, type ChatMessage, type ChatSnapshot } from "./chat-store";
 
 const encoder = new TextEncoder();
 
@@ -273,10 +273,8 @@ describe("chat-store geçmiş", () => {
     const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(streamOf("cevap")));
     vi.stubGlobal("fetch", fetchMock);
     await state().send("tek", snapshot());
-    expect(lastRequest(fetchMock).messages).toEqual([
-      { role: "user", content: "hatalı soru" },
-      { role: "user", content: "tek" },
-    ]);
+    // Cevapsız düşen önceki soru ardışık kullanıcı turu olarak teke iner.
+    expect(lastRequest(fetchMock).messages).toEqual([{ role: "user", content: "tek" }]);
 
     for (let i = 0; i < 10; i++) await state().send(`soru ${i}`, snapshot());
     const turns = lastRequest(fetchMock).messages;
@@ -340,5 +338,102 @@ describe("chat-store checkAvailability", () => {
     vi.stubGlobal("fetch", fetchMock);
     await Promise.all([state().checkAvailability(), state().checkAvailability()]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("chat-store retry", () => {
+  it("başarısız turu silip aynı soruyu yeniden gönderir; kullanıcı mesajı çoğalmaz", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "provider_error" }, { status: 500 })));
+    await state().send("500 dene", snapshot());
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(streamOf("iyi")));
+    await state().retry(snapshot());
+    expect(state().messages.map((m) => [m.role, m.content, m.status])).toEqual([
+      ["user", "500 dene", "done"],
+      ["assistant", "iyi", "done"],
+    ]);
+    expect(state().error).toBeNull();
+  });
+
+  it("yarım metinli hata ve durdurulmuş cevabı silip yeniden gönderir", async () => {
+    let pulls = 0;
+    const broken = new ReadableStream<Uint8Array>({
+      pull(c) {
+        if (pulls++ === 0) c.enqueue(encoder.encode("yarım"));
+        else c.error(new TypeError("reset"));
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(broken)));
+    await state().send("soru", snapshot());
+    expect(state().messages[1]).toMatchObject({ content: "yarım", status: "error" });
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(streamOf("tam")));
+    await state().retry(snapshot());
+    expect(state().messages.map((m) => m.content)).toEqual(["soru", "tam"]);
+
+    // Durdurulmuş cevap için de aynı.
+    useChatStore.setState({
+      messages: state().messages.map((m) => (m.role === "assistant" ? { ...m, content: "ya", status: "stopped" } : m)),
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(streamOf("bitti")));
+    await state().retry(snapshot());
+    expect(state().messages.map((m) => m.content)).toEqual(["soru", "bitti"]);
+  });
+
+  it("denenecek bir şey yokken ya da istek sürerken etkisizdir", async () => {
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(streamOf("cevap")));
+    vi.stubGlobal("fetch", fetchMock);
+    await state().retry(snapshot());
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await state().send("soru", snapshot());
+    await state().retry(snapshot()); // son cevap başarılı
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(state().messages).toHaveLength(2);
+
+    useChatStore.setState({
+      messages: state().messages.map((m) => (m.role === "assistant" ? { ...m, status: "error" as const } : m)),
+    });
+    const stream = controlledStream();
+    fetchMock.mockResolvedValueOnce(stream.response);
+    const first = state().retry(snapshot());
+    await flush();
+    await state().retry(snapshot()); // süren istek varken yok sayılır
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    stream.push("x");
+    stream.close();
+    await first;
+  });
+
+  it("üst üste başarısız denemelerden sonra modele tek kullanıcı turu gider", async () => {
+    const errorFetch = vi.fn().mockImplementation(() => Promise.resolve(Response.json({ error: "provider_error" }, { status: 500 })));
+    vi.stubGlobal("fetch", errorFetch);
+    await state().send("500 dene", snapshot());
+    for (let i = 0; i < 3; i++) await state().retry(snapshot());
+    expect(state().messages).toHaveLength(2);
+    expect(lastRequest(errorFetch).messages).toEqual([{ role: "user", content: "500 dene" }]);
+  });
+});
+
+describe("buildTurns", () => {
+  const msg = (role: "user" | "assistant", content: string, status: ChatMessage["status"] = "done"): ChatMessage => ({
+    id: content,
+    role,
+    content,
+    placeIds: {},
+    status,
+  });
+
+  it("araya cevap girmemiş ardışık kullanıcı mesajlarından yalnızca sonuncusunu bırakır", () => {
+    const history = [msg("user", "a"), msg("assistant", "", "error"), msg("user", "a"), msg("assistant", "", "error")];
+    expect(buildTurns(history, "a")).toEqual([{ role: "user", content: "a" }]);
+  });
+
+  it("cevaplanmış turları korur", () => {
+    const history = [msg("user", "a"), msg("assistant", "A"), msg("user", "b"), msg("assistant", "", "error")];
+    expect(buildTurns(history, "c")).toEqual([
+      { role: "user", content: "a" },
+      { role: "assistant", content: "A" },
+      { role: "user", content: "c" },
+    ]);
   });
 });

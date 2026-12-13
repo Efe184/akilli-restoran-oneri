@@ -3,9 +3,9 @@
 import { Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useAssistantSend } from "@/hooks/use-assistant-send";
+import { useAssistantRetry, useAssistantSend } from "@/hooks/use-assistant-send";
 import { useT } from "@/i18n/use-t";
-import { collapseRetries, indexRanked, lastUserText } from "@/lib/assistant-view";
+import { indexRanked } from "@/lib/assistant-view";
 import type { Preferences } from "@/lib/preferences";
 import type { ScoredPlace } from "@/lib/scoring";
 import { useChatStore } from "@/stores/chat-store";
@@ -41,8 +41,8 @@ export function AssistantPanel({ ranked, active, onOpenPlace }: AssistantPanelPr
   const clear = useChatStore((s) => s.clear);
   const hasPosition = useLocationStore((s) => s.position !== null);
   const send = useAssistantSend(ranked);
+  const retry = useAssistantRetry(ranked);
   const byId = useMemo(() => indexRanked(ranked), [ranked]);
-  const visible = useMemo(() => collapseRetries(messages), [messages]);
   const [checkFailed, setCheckFailed] = useState(false);
   // Uygulanan teklifler: mesaj kimliği → uygulamadan önceki tercihler (tek adımlık geri alma).
   const [applied, setApplied] = useState<Record<string, Preferences>>({});
@@ -67,11 +67,6 @@ export function AssistantPanel({ ranked, active, onOpenPlace }: AssistantPanelPr
 
   const busy = status !== "idle";
   const disabledReason = !hasPosition || ranked.length === 0 ? t("chatNeedsPlaces") : null;
-
-  const retry = () => {
-    const text = lastUserText(messages);
-    if (text && disabledReason === null) send(text);
-  };
 
   if (availability === "unknown") return <CheckingView failed={checkFailed} onRetry={recheck} />;
   if (availability === "disabled" || error === "not_configured") return <DisabledView />;
@@ -103,7 +98,7 @@ export function AssistantPanel({ ranked, active, onOpenPlace }: AssistantPanelPr
           <EmptyState onPick={send} disabled={disabledReason !== null || busy} />
         ) : (
           <ol className="flex flex-col gap-3">
-            {visible.map((message) =>
+            {messages.map((message) =>
               message.role === "user" ? (
                 <UserMessage key={message.id} content={message.content} />
               ) : (

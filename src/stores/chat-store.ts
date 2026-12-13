@@ -44,6 +44,8 @@ interface ChatState {
   availability: ChatAvailability;
   checkAvailability: () => Promise<void>;
   send: (text: string, snapshot: ChatSnapshot) => Promise<void>;
+  /** Başarısız ya da yarım kalan son turu silip aynı soruyu yeniden gönderir. */
+  retry: (snapshot: ChatSnapshot) => Promise<void>;
   stop: () => void;
   clear: () => void;
 }
@@ -66,12 +68,21 @@ async function readErrorCode(response: Response): Promise<ChatErrorCode> {
   return "provider_error";
 }
 
-/** Son `maxTurns` turu seçer; hatalı ya da boş asistan mesajları ve baştaki asistan turları atılır. */
-function buildTurns(history: readonly ChatMessage[], userText: string): ChatTurn[] {
-  const turns: ChatTurn[] = history
+/**
+ * Modele gidecek turlar: hatalı/boş asistan mesajları atılır; araya cevap girmemiş ardışık kullanıcı
+ * mesajlarından yalnızca sonuncusu kalır (öncekiler cevapsız düşmüş denemelerdir). Son `maxTurns`
+ * tur alınır ve ilk tur kullanıcıdan olur.
+ */
+export function buildTurns(history: readonly ChatMessage[], userText: string): ChatTurn[] {
+  const turns: ChatTurn[] = [];
+  const candidates: ChatTurn[] = history
     .filter((m) => m.role === "user" || (m.status !== "error" && m.content.trim() !== ""))
     .map((m) => ({ role: m.role, content: m.content }));
-  turns.push({ role: "user", content: userText });
+  candidates.push({ role: "user", content: userText });
+  for (const turn of candidates) {
+    if (turn.role === "user" && turns.at(-1)?.role === "user") turns.pop();
+    turns.push(turn);
+  }
   const recent = turns.slice(-CHAT_LIMITS.maxTurns);
   const firstUser = recent.findIndex((turn) => turn.role === "user");
   return recent.slice(firstUser);
@@ -201,6 +212,19 @@ export const useChatStore = create<ChatState>()((set, get) => {
           activeMessageId = null;
         }
       }
+    },
+
+    retry: async (snapshot) => {
+      if (get().status !== "idle") return;
+      const { messages } = get();
+      const last = messages.at(-1);
+      // Yeniden denenecek tur: hatalı/durdurulmuş asistan cevabı ve onun sorusu, ya da cevabı hiç oluşmamış son soru.
+      const failedReply = last?.role === "assistant" && last.status !== "done" && last.status !== "streaming";
+      const questionIndex = messages.length - (failedReply ? 2 : 1);
+      const question = messages[questionIndex];
+      if (!(failedReply || last?.role === "user") || question?.role !== "user") return;
+      set({ messages: messages.slice(0, questionIndex), error: null });
+      await get().send(question.content, snapshot);
     },
 
     stop: () => {
