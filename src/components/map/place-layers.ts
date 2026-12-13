@@ -1,8 +1,6 @@
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import { EMPTY_COLLECTION } from "@/lib/map-features";
-
-/** Varsayılan harita stili. Stil adresi MapView'a prop olarak verilir; koyu stil de aynı yoldan gelecek. */
-export const LIBERTY_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+import type { LayerPalette } from "./layer-palette";
 
 /**
  * Küme sayısı yazısı için glif yazı tipi. Hem `liberty` hem `dark` stilinin sunduğu tek ortak yazı tipi
@@ -46,7 +44,7 @@ export const EMPTY_OVERLAY: OverlayData = {
  * Özel kaynak ve katmanların tamamını kurar. Stil değişince (setStyle) bunlar silindiği için
  * HER `style.load` olayında çağrılır; kaynaklar o anki güncel veriyle başlar. Tekrar çağrılması zararsızdır.
  */
-export function setupMapLayers(map: MapLibreMap, data: OverlayData): void {
+export function setupMapLayers(map: MapLibreMap, data: OverlayData, palette: LayerPalette): void {
   if (map.getSource(SOURCE.places)) return;
 
   map.addSource(SOURCE.radius, { type: "geojson", data: data.radius });
@@ -64,25 +62,25 @@ export function setupMapLayers(map: MapLibreMap, data: OverlayData): void {
     id: LAYER.radiusFill,
     type: "fill",
     source: SOURCE.radius,
-    paint: { "fill-color": "#475569", "fill-opacity": 0.06 },
+    paint: { "fill-color": palette.radius, "fill-opacity": 0.06 },
   });
   map.addLayer({
     id: LAYER.radiusLine,
     type: "line",
     source: SOURCE.radius,
-    paint: { "line-color": "#475569", "line-opacity": 0.7, "line-width": 1.2, "line-dasharray": [3, 2] },
+    paint: { "line-color": palette.radius, "line-opacity": 0.7, "line-width": 1.2, "line-dasharray": [3, 2] },
   });
   map.addLayer({
     id: LAYER.accuracyFill,
     type: "fill",
     source: SOURCE.accuracy,
-    paint: { "fill-color": "#2563eb", "fill-opacity": 0.12 },
+    paint: { "fill-color": palette.accuracy, "fill-opacity": 0.12 },
   });
   map.addLayer({
     id: LAYER.accuracyLine,
     type: "line",
     source: SOURCE.accuracy,
-    paint: { "line-color": "#2563eb", "line-opacity": 0.5, "line-width": 1 },
+    paint: { "line-color": palette.accuracy, "line-opacity": 0.5, "line-width": 1 },
   });
 
   map.addLayer({
@@ -91,10 +89,10 @@ export function setupMapLayers(map: MapLibreMap, data: OverlayData): void {
     source: SOURCE.places,
     filter: ["has", "point_count"],
     paint: {
-      "circle-color": ["step", ["get", "point_count"], "#fb923c", 10, "#f97316", 50, "#ea580c"],
+      "circle-color": ["step", ["get", "point_count"], palette.clusterSmall, 10, palette.clusterMedium, 50, palette.clusterLarge],
       "circle-radius": ["step", ["get", "point_count"], 15, 10, 19, 50, 24],
       "circle-stroke-width": 2,
-      "circle-stroke-color": "#ffffff",
+      "circle-stroke-color": palette.outline,
     },
   });
   map.addLayer({
@@ -108,7 +106,7 @@ export function setupMapLayers(map: MapLibreMap, data: OverlayData): void {
       "text-size": 12,
       "text-allow-overlap": true,
     },
-    paint: { "text-color": "#ffffff" },
+    paint: { "text-color": palette.clusterText },
   });
   // İlk 10 öneri iri ve canlı, diğerleri küçük ve sönük; yüksek puanlı nokta üstte çizilir.
   map.addLayer({
@@ -118,11 +116,11 @@ export function setupMapLayers(map: MapLibreMap, data: OverlayData): void {
     filter: ["!", ["has", "point_count"]],
     layout: { "circle-sort-key": ["get", "score"] },
     paint: {
-      "circle-color": ["case", ["get", "top"], "#ea580c", "#94a3b8"],
+      "circle-color": ["case", ["get", "top"], palette.topPlace, palette.otherPlace],
       "circle-radius": ["case", ["get", "top"], 9, 5],
       "circle-opacity": ["case", ["get", "top"], 1, 0.8],
       "circle-stroke-width": ["case", ["get", "top"], 2, 1],
-      "circle-stroke-color": "#ffffff",
+      "circle-stroke-color": palette.outline,
     },
   });
 
@@ -130,17 +128,17 @@ export function setupMapLayers(map: MapLibreMap, data: OverlayData): void {
     id: LAYER.selectedHalo,
     type: "circle",
     source: SOURCE.selected,
-    paint: { "circle-color": "#e11d48", "circle-opacity": 0.25, "circle-radius": 18 },
+    paint: { "circle-color": palette.selected, "circle-opacity": 0.25, "circle-radius": 18 },
   });
   map.addLayer({
     id: LAYER.selectedPoint,
     type: "circle",
     source: SOURCE.selected,
     paint: {
-      "circle-color": "#e11d48",
+      "circle-color": palette.selected,
       "circle-radius": 10,
       "circle-stroke-width": 3,
-      "circle-stroke-color": "#ffffff",
+      "circle-stroke-color": palette.outline,
     },
   });
 }

@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { FavoriteButton } from "@/components/favorite-button";
 import { Button } from "@/components/ui/button";
-import { categoryMessageKey, kindMessageKey } from "@/i18n/keys";
+import { placeLabelKeys } from "@/i18n/keys";
 import { useLocale, useT } from "@/i18n/use-t";
 import type { DetailTarget } from "@/lib/detail-target";
 import { formatDistance, formatPriceLevel } from "@/lib/format";
@@ -33,7 +33,7 @@ export function PlaceDetail({ target, onBack }: PlaceDetailProps) {
     backRef.current?.focus();
   }, [placeId]);
 
-  const labels = [t(kindMessageKey(place.kind)), ...place.categories.map((c) => t(categoryMessageKey(c)))];
+  const labels = placeLabelKeys(place.kind, place.categories).map((key) => t(key));
 
   return (
     <article aria-label={t("detailLabel")} className="flex flex-col gap-5 p-4">

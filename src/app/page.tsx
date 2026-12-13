@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/app-header";
 import { BootFallback } from "@/components/boot-fallback";
+import { DocumentSync } from "@/components/document-sync";
 import { Explorer } from "@/components/explorer";
 import { PersistedStoresBoundary } from "@/stores/persisted-stores-boundary";
 
@@ -8,6 +9,7 @@ import { PersistedStoresBoundary } from "@/stores/persisted-stores-boundary";
 export default function Home() {
   return (
     <PersistedStoresBoundary fallback={<BootFallback />}>
+      <DocumentSync />
       <AppHeader />
       <Explorer />
     </PersistedStoresBoundary>

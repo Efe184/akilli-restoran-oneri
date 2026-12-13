@@ -42,7 +42,7 @@ export function LocationPanel({ onRecenter }: { onRecenter: () => void }) {
             </>
           ) : status === "ready" ? (
             <>
-              <MapPin className="mt-0.5 size-4 shrink-0 text-blue-600" aria-hidden />
+              <MapPin className="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
               <div>
                 <p className="font-medium">
                   {t(source === "manual" ? "locationManual" : "locationGps")}

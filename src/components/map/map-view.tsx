@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type Popup } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Coordinates } from "@/lib/geo";
+import { LIBERTY_STYLE_URL } from "@/lib/map-style";
+import type { ResolvedTheme } from "@/lib/theme";
 import {
   circleCollection,
   placesToFeatureCollection,
@@ -14,11 +16,11 @@ import type { ScoredPlace } from "@/lib/scoring";
 import { useLocationStore } from "@/stores/location-store";
 import { usePlacesStore } from "@/stores/places-store";
 import { usePreferencesStore } from "@/stores/preferences-store";
+import { layerPalette } from "./layer-palette";
 import { attachPlaceInteractions, createPopup } from "./map-interactions";
 import {
   CLUSTER_MAX_ZOOM,
   EMPTY_OVERLAY,
-  LIBERTY_STYLE_URL,
   setOverlayData,
   setupMapLayers,
   type OverlayData,
@@ -46,8 +48,25 @@ function createUserMarkerElement(label: string): HTMLElement {
   return el;
 }
 
+/** Haritanın kendi denetimlerinin (yakınlaştırma, telif) erişilebilir adları. */
+export interface ControlLabels {
+  zoomIn: string;
+  zoomOut: string;
+  attribution: string;
+}
+
+/** MapLibre'nin denetim düğmeleri sınıflarıyla bulunur; adlar dil değişince buradan güncellenir. */
+const CONTROL_SELECTORS: Record<keyof ControlLabels, string> = {
+  zoomIn: ".maplibregl-ctrl-zoom-in",
+  zoomOut: ".maplibregl-ctrl-zoom-out",
+  attribution: ".maplibregl-ctrl-attrib-button",
+};
+
 interface MapViewProps {
   userMarkerLabel: string;
+  controlLabels: ControlLabels;
+  /** Katman renk setini seçer; stil adresiyle birlikte değişir. */
+  theme: ResolvedTheme;
   /** Değeri her değiştiğinde harita kullanıcının konumuna döner. */
   recenterSignal: number;
   /** Listeyle aynı sıralı sonuç. */
@@ -58,6 +77,8 @@ interface MapViewProps {
 
 export default function MapView({
   userMarkerLabel,
+  controlLabels,
+  theme,
   recenterSignal,
   ranked,
   styleUrl = LIBERTY_STYLE_URL,
@@ -68,6 +89,8 @@ export default function MapView({
   const selectedPopupRef = useRef<Popup | null>(null);
   const lastSourceRef = useRef<string | null>(null);
   const appliedStyleRef = useRef(styleUrl);
+  // Katmanlar her `style.load`da bu renk setiyle kurulur; tema değişince stilden ÖNCE güncellenir.
+  const paletteRef = useRef(layerPalette(theme));
   // Her kaynağın son verisi: stil yeniden yüklenince katmanlar bununla kurulur.
   const overlayRef = useRef<OverlayData>(EMPTY_OVERLAY);
   // Haritadan seçilen mekan için kamera oynatılmaz (zaten gözümüzün önünde).
@@ -103,7 +126,7 @@ export default function MapView({
 
     // `load` yalnızca ilk yüklemede çalışır; stil değişimlerini `style.load` yakalar.
     map.on("style.load", () => {
-      setupMapLayers(map, overlayRef.current);
+      setupMapLayers(map, overlayRef.current, paletteRef.current);
       setLoaded(true);
     });
 
@@ -126,11 +149,25 @@ export default function MapView({
 
   // Stil adresi değişince stili değiştir; katmanları `style.load` yeniden kurar.
   useEffect(() => {
+    paletteRef.current = layerPalette(theme);
     const map = mapRef.current;
     if (!map || appliedStyleRef.current === styleUrl) return;
     appliedStyleRef.current = styleUrl;
     map.setStyle(styleUrl, { diff: false });
-  }, [styleUrl]);
+  }, [styleUrl, theme]);
+
+  // Denetim düğmeleri MapLibre'nin kendi İngilizce adlarıyla gelir; geçerli dile çevrilir.
+  const { zoomIn, zoomOut, attribution } = controlLabels;
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const labels: ControlLabels = { zoomIn, zoomOut, attribution };
+    for (const key of Object.keys(labels) as (keyof ControlLabels)[]) {
+      const button = container.querySelector(CONTROL_SELECTORS[key]);
+      button?.setAttribute("title", labels[key]);
+      button?.setAttribute("aria-label", labels[key]);
+    }
+  }, [zoomIn, zoomOut, attribution]);
 
   const pushOverlay = useCallback((key: OverlayKey, data: GeoJSON.FeatureCollection) => {
     overlayRef.current = { ...overlayRef.current, [key]: data };
@@ -165,6 +202,7 @@ export default function MapView({
     const lngLat: [number, number] = [position.lon, position.lat];
     if (markerRef.current) {
       markerRef.current.setLngLat(lngLat);
+      markerRef.current.getElement().setAttribute("aria-label", userMarkerLabel);
     } else {
       markerRef.current = new Marker({ element: createUserMarkerElement(userMarkerLabel) })
         .setLngLat(lngLat)

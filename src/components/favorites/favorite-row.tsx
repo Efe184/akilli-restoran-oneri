@@ -3,7 +3,7 @@
 import { Star, X } from "lucide-react";
 import { FavoriteButton } from "@/components/favorite-button";
 import { Button } from "@/components/ui/button";
-import { categoryMessageKey, kindMessageKey } from "@/i18n/keys";
+import { placeLabelKeys } from "@/i18n/keys";
 import { useT } from "@/i18n/use-t";
 import type { FavoriteEntry } from "@/lib/favorites-list";
 import { formatPriceLevel } from "@/lib/format";
@@ -20,7 +20,7 @@ export function FavoriteRow({ entry, onOpen }: FavoriteRowProps) {
   const t = useT();
   const removeRating = useUserDataStore((s) => s.removeRating);
   const { place, stars, priceLevel } = entry;
-  const labels = [t(kindMessageKey(place.kind)), ...place.categories.map((c) => t(categoryMessageKey(c)))];
+  const labels = placeLabelKeys(place.kind, place.categories).map((key) => t(key));
 
   return (
     <li className="flex items-start rounded-lg border border-transparent transition-colors hover:bg-muted/60">

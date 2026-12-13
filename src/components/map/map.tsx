@@ -1,7 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { useT } from "@/i18n/use-t";
+import { mapStyleUrl } from "@/lib/map-style";
 import type { ScoredPlace } from "@/lib/scoring";
 
 // MapLibre içe aktarıldığı anda tarayıcı nesnelerine (window, WebGL) dokunur;
@@ -22,5 +24,15 @@ function MapLoading() {
 
 export function Map({ recenterSignal, ranked }: { recenterSignal: number; ranked: ScoredPlace[] }) {
   const t = useT();
-  return <MapView userMarkerLabel={t("youAreHere")} recenterSignal={recenterSignal} ranked={ranked} />;
+  const theme = useResolvedTheme();
+  return (
+    <MapView
+      userMarkerLabel={t("youAreHere")}
+      controlLabels={{ zoomIn: t("mapZoomIn"), zoomOut: t("mapZoomOut"), attribution: t("mapAttribution") }}
+      theme={theme}
+      styleUrl={mapStyleUrl(theme)}
+      recenterSignal={recenterSignal}
+      ranked={ranked}
+    />
+  );
 }

@@ -30,7 +30,7 @@ export function FavoriteButton({ place, showText = false, className }: FavoriteB
       onClick={() => toggleFavorite(place)}
       className={className}
     >
-      <Heart className={cn("size-4", active && "fill-rose-500 text-rose-500")} aria-hidden />
+      <Heart className={cn("size-4", active && "fill-rose-500 text-rose-500 dark:fill-rose-400 dark:text-rose-400")} aria-hidden />
       {showText && <span aria-hidden>{t("favoriteButton")}</span>}
     </Button>
   );

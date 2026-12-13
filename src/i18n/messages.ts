@@ -3,6 +3,16 @@ export const messages = {
     appName: "Akıllı Restoran Öneri",
     mapLoading: "Harita yükleniyor…",
     appLoading: "Uygulama yükleniyor…",
+    themeGroup: "Tema",
+    themeLight: "Açık tema",
+    themeDark: "Koyu tema",
+    themeSystem: "Sistem teması",
+    languageGroup: "Dil",
+    language_tr: "Türkçe",
+    language_en: "English",
+    mapZoomIn: "Yakınlaştır",
+    mapZoomOut: "Uzaklaştır",
+    mapAttribution: "Harita telif bilgisini aç/kapat",
     locating: "Konumun belirleniyor…",
     locationGps: "Konumun bulundu",
     locationManual: "Konum haritadan seçildi",
@@ -123,6 +133,16 @@ export const messages = {
     appName: "Smart Restaurant Finder",
     mapLoading: "Loading map…",
     appLoading: "Loading the app…",
+    themeGroup: "Theme",
+    themeLight: "Light theme",
+    themeDark: "Dark theme",
+    themeSystem: "System theme",
+    languageGroup: "Language",
+    language_tr: "Türkçe",
+    language_en: "English",
+    mapZoomIn: "Zoom in",
+    mapZoomOut: "Zoom out",
+    mapAttribution: "Toggle map attribution",
     locating: "Finding your location…",
     locationGps: "Location found",
     locationManual: "Location picked on the map",
@@ -245,6 +265,7 @@ export type Locale = keyof typeof messages;
 export type MessageKey = keyof (typeof messages)["tr"];
 
 export const DEFAULT_LOCALE: Locale = "tr";
+export const LOCALES = Object.keys(messages) as Locale[];
 
 export function translate(
   locale: Locale,

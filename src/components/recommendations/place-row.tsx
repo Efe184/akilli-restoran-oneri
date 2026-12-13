@@ -3,7 +3,7 @@
 import { memo, useEffect, useRef } from "react";
 import { FavoriteButton } from "@/components/favorite-button";
 import { Badge } from "@/components/ui/badge";
-import { categoryMessageKey, kindMessageKey, reasonMessageKey } from "@/i18n/keys";
+import { placeLabelKeys, reasonMessageKey } from "@/i18n/keys";
 import { useLocale, useT } from "@/i18n/use-t";
 import { formatDistance, formatPriceLevel } from "@/lib/format";
 import type { ScoredPlace } from "@/lib/scoring";
@@ -34,7 +34,7 @@ function PlaceRowImpl({ scored, rank, selected, onSelect }: PlaceRowProps) {
     if (selected) buttonRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [selected]);
 
-  const labels = [t(kindMessageKey(place.kind)), ...place.categories.map((c) => t(categoryMessageKey(c)))];
+  const labels = placeLabelKeys(place.kind, place.categories).map((key) => t(key));
 
   return (
     <li
