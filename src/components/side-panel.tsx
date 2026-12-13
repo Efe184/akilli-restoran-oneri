@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState, type HTMLAttributes, type ReactNode } from "react";
 import { FavoritesPanel } from "@/components/favorites-panel";
 import { PreferencesPanel } from "@/components/preferences-panel";
 import { RecommendationsPanel } from "@/components/recommendations/recommendations-panel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useT } from "@/i18n/use-t";
 import type { ScoredPlace } from "@/lib/scoring";
+import { cn } from "@/lib/utils";
 import { usePlacesStore } from "@/stores/places-store";
 
 type TabId = "recommendations" | "preferences" | "favorites";
@@ -15,10 +16,19 @@ function isTabId(value: unknown): value is TabId {
   return value === "recommendations" || value === "preferences" || value === "favorites";
 }
 
-/** Sol panel: üç sekme. Sekme çubuğu sabit, içerik kendi içinde kayar. */
-export function SidePanel({ ranked }: { ranked: ScoredPlace[] }) {
+interface SidePanelProps {
+  ranked: ScoredPlace[];
+  /** Sekmelerin üstündeki parça: masaüstünde uygulama adı, alt panelde tutamak. */
+  top: ReactNode;
+  /** Başlık bölgesine eklenecek nitelikler (alt panelde sürükleme dinleyicileri). */
+  headerProps?: HTMLAttributes<HTMLDivElement>;
+}
+
+const SCROLLER = "scroll-edge min-h-0 overflow-y-auto";
+
+/** Panelin içeriği: üç sekme. Başlık (sekmeler dahil) sabit, içerik kendi içinde kayar. */
+export function SidePanel({ ranked, top, headerProps }: SidePanelProps) {
   const t = useT();
-  const recommendationsScrollRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<TabId>("recommendations");
   const selectedId = usePlacesStore((s) => s.selectedPlaceId);
   const [seenSelectedId, setSeenSelectedId] = useState(selectedId);
@@ -36,20 +46,24 @@ export function SidePanel({ ranked }: { ranked: ScoredPlace[] }) {
       onValueChange={(value) => {
         if (isTabId(value)) setTab(value);
       }}
-      className="min-h-0 flex-1 gap-0"
+      className="h-full min-h-0"
     >
-      <TabsList aria-label={t("tabsLabel")} className="mx-3 my-2 w-auto shrink-0">
-        <TabsTrigger value="recommendations">{t("tabRecommendations")}</TabsTrigger>
-        <TabsTrigger value="preferences">{t("tabPreferences")}</TabsTrigger>
-        <TabsTrigger value="favorites">{t("tabFavorites")}</TabsTrigger>
-      </TabsList>
-      <TabsContent ref={recommendationsScrollRef} value="recommendations" className="min-h-0 overflow-y-auto">
-        <RecommendationsPanel ranked={ranked} scrollRef={recommendationsScrollRef} />
+      <div {...headerProps} className={cn("shrink-0 px-(--inset) pb-1", headerProps?.className)}>
+        {top}
+        <TabsList aria-label={t("tabsLabel")} className="w-full">
+          <TabsTrigger value="recommendations">{t("tabRecommendations")}</TabsTrigger>
+          <TabsTrigger value="preferences">{t("tabPreferences")}</TabsTrigger>
+          <TabsTrigger value="favorites">{t("tabFavorites")}</TabsTrigger>
+        </TabsList>
+      </div>
+      {/* Önerilerde liste ve detay iki ayrı kaydırma katmanıdır; kaydırmayı panelin kendisi yönetir. */}
+      <TabsContent value="recommendations" className="content-in relative min-h-0 overflow-hidden">
+        <RecommendationsPanel ranked={ranked} />
       </TabsContent>
-      <TabsContent value="preferences" className="min-h-0 overflow-y-auto">
+      <TabsContent value="preferences" className={cn("content-in", SCROLLER)}>
         <PreferencesPanel />
       </TabsContent>
-      <TabsContent value="favorites" className="min-h-0 overflow-y-auto">
+      <TabsContent value="favorites" className={cn("content-in", SCROLLER)}>
         <FavoritesPanel ranked={ranked} onOpenDetail={() => setTab("recommendations")} />
       </TabsContent>
     </Tabs>

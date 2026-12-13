@@ -14,7 +14,7 @@ export function PreferencesPanel() {
   const reset = usePreferencesStore((s) => s.reset);
 
   return (
-    <div className="flex flex-col gap-6 p-4">
+    <div className="flex flex-col gap-7 px-(--inset) pt-(--inset)">
       <CategoryChips />
       <DistanceSlider />
       <PriceRange />

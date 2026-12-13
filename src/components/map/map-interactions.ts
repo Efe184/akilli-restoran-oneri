@@ -1,10 +1,12 @@
 import { Popup, type GeoJSONSource, type Map as MapLibreMap, type MapGeoJSONFeature } from "maplibre-gl";
+import type { MapInsets } from "@/lib/map-viewport";
 import { useLocationStore } from "@/stores/location-store";
 import { usePlacesStore } from "@/stores/places-store";
 import { LAYER, SOURCE } from "./place-layers";
 
 export const POPUP_CLASS = "place-popup";
-const POPUP_OFFSET = 14;
+// Ad kutusu oksuz bir hap; noktanın hemen üstünde, onu kapatmadan durur.
+const POPUP_OFFSET = 16;
 
 export function createPopup(): Popup {
   return new Popup({ closeButton: false, closeOnClick: false, focusAfterOpen: false, className: POPUP_CLASS, offset: POPUP_OFFSET });
@@ -24,6 +26,8 @@ function featureAt(map: MapLibreMap, point: { x: number; y: number }): MapGeoJSO
 interface InteractionOptions {
   /** Haritadan yapılan mekan seçimi; çağıran, listeden seçimle ayırt edebilsin diye ayrı bildirilir. */
   onPlaceClick: (id: string) => void;
+  /** Panelin kapattığı kenarlar; küme açılırken hedef görünür alanın ortasına gelsin diye. */
+  getPadding: () => MapInsets;
 }
 
 /**
@@ -31,7 +35,7 @@ interface InteractionOptions {
  * katmanlar silinse de dinleyiciler yerinde kalır. "Haritadan seç" modunda tıklama her zaman konumu
  * belirler; mekan ve küme tıklamaları o modda yok sayılır.
  */
-export function attachPlaceInteractions(map: MapLibreMap, { onPlaceClick }: InteractionOptions): () => void {
+export function attachPlaceInteractions(map: MapLibreMap, { onPlaceClick, getPadding }: InteractionOptions): () => void {
   const canvas = map.getCanvas();
   const hoverPopup = createPopup();
   let hoveredId: string | null = null;
@@ -57,7 +61,7 @@ export function attachPlaceInteractions(map: MapLibreMap, { onPlaceClick }: Inte
       // Stil değişimi sırasında kaynak kalkarsa söz reddedilir; kümeyi açmak vazgeçilebilir bir iştir.
       source
         .getClusterExpansionZoom(clusterId)
-        .then((zoom) => map.easeTo({ center, zoom }))
+        .then((zoom) => map.easeTo({ center, zoom, padding: getPadding() }))
         .catch(() => undefined);
       return;
     }

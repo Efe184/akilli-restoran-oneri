@@ -19,19 +19,23 @@ function Localized({ messageKey }: { messageKey: MessageKey }) {
   ));
 }
 
-/** Kalıcı depolar tarayıcıda okunana kadar gösterilen sunucu iskeleti. Renkler tema sınıfından gelir. */
+/**
+ * Kalıcı depolar tarayıcıda okunana kadar gösterilen sunucu iskeleti. Asıl ekranla aynı düzen: tam
+ * ekran zemin üstünde yüzen panel (masaüstünde solda, dar ekranda altta). Renkler tema sınıfından gelir.
+ */
 export function BootFallback() {
   return (
-    <>
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-        <h1 className="font-semibold tracking-tight">
+    <main className="relative h-dvh w-full overflow-clip bg-background">
+      <div className="material-thick absolute inset-x-0 bottom-0 flex h-[55dvh] flex-col gap-4 rounded-t-surface px-(--inset) pt-(--inset) md:top-(--gutter) md:bottom-(--gutter) md:left-(--gutter) md:h-auto md:w-(--panel-width) md:rounded-surface">
+        <h1 className="text-headline">
           <Localized messageKey="appName" />
         </h1>
-      </header>
-      <div role="status" className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
-        <LoaderCircle className="size-4 animate-spin" aria-hidden />
-        <Localized messageKey="appLoading" />
+        <div aria-hidden className="h-9 rounded-control bg-fill max-md:h-11" />
+        <div role="status" className="flex flex-1 items-center justify-center gap-2 text-subhead text-muted-foreground">
+          <LoaderCircle className="size-4 animate-spin" aria-hidden />
+          <Localized messageKey="appLoading" />
+        </div>
       </div>
-    </>
+    </main>
   );
 }

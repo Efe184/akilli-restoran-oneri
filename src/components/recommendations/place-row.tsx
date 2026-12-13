@@ -8,6 +8,7 @@ import { useLocale, useT } from "@/i18n/use-t";
 import { formatDistance, formatPriceLevel } from "@/lib/format";
 import type { ScoredPlace } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
+import { ScoreBadge } from "./score-badge";
 
 interface PlaceRowProps {
   scored: ScoredPlace;
@@ -16,13 +17,10 @@ interface PlaceRowProps {
   onSelect: (id: string) => void;
 }
 
-/** Puana göre renklenen rozet: yüksek puan yeşil, orta sarı, düşük gri. */
-function scoreTone(score: number): string {
-  if (score >= 75) return "bg-emerald-600 text-white";
-  if (score >= 50) return "bg-amber-500 text-black";
-  return "bg-muted text-muted-foreground";
-}
-
+/**
+ * Hiyerarşi: ad (en belirgin) → tür, mesafe ve fiyat tek ikincil satırda → neden etiketleri.
+ * Sağda puan rozeti ve kalp; seçili satır vurgu renginin hafif tonuyla dolar.
+ */
 function PlaceRowImpl({ scored, rank, selected, onSelect }: PlaceRowProps) {
   const t = useT();
   const locale = useLocale();
@@ -40,58 +38,56 @@ function PlaceRowImpl({ scored, rank, selected, onSelect }: PlaceRowProps) {
     <li
       data-place-id={place.id}
       className={cn(
-        "flex items-start rounded-lg border transition-colors hover:bg-muted/60",
-        selected ? "border-primary bg-muted" : "border-transparent",
+        "flex items-center rounded-card transition-colors duration-150",
+        "has-[>[data-row]:active]:bg-fill-strong",
+        selected ? "bg-tint shadow-[inset_0_0_0_0.09375rem_color-mix(in_srgb,var(--primary)_45%,transparent)]" : "hover:bg-fill",
       )}
     >
       <button
         ref={buttonRef}
+        data-row
         type="button"
         onClick={() => onSelect(place.id)}
         aria-current={selected ? "true" : undefined}
         className={cn(
-          "flex min-w-0 flex-1 items-start gap-3 rounded-lg p-3 text-left",
-          "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+          "flex min-w-0 flex-1 items-start gap-2.5 rounded-card py-3 pr-1 pl-2 text-left outline-none",
+          "focus-visible:ring-3 focus-visible:ring-ring/60",
         )}
       >
-        <span className="mt-0.5 w-5 shrink-0 text-right text-xs font-medium text-muted-foreground tabular-nums">
+        <span
+          className={cn(
+            "mt-0.5 w-5 shrink-0 text-right text-caption font-semibold tabular-nums",
+            selected ? "text-tint-foreground" : "text-muted-foreground",
+          )}
+        >
           {rank}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="truncate font-medium">{place.name}</span>
-          <span className="text-xs text-muted-foreground">{labels.join(" · ")}</span>
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            <span>{formatDistance(distanceM, locale)}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="truncate text-headline">{place.name}</span>
+          <span className="flex flex-wrap items-center gap-x-1.5 text-footnote text-muted-foreground">
+            <span>{labels.join(" · ")}</span>
+            <span aria-hidden>·</span>
+            <span className="text-foreground tabular-nums">{formatDistance(distanceM, locale)}</span>
+            <span aria-hidden>·</span>
             <span aria-label={t("priceLevelLabel", { level: price })}>
-              {formatPriceLevel(price)}
-              {priceIsEstimated && (
-                <span className="ml-1 text-muted-foreground italic">({t("priceEstimated")})</span>
-              )}
+              <span className="font-semibold text-foreground">{formatPriceLevel(price)}</span>
+              {priceIsEstimated && <span className="ml-1 italic">({t("priceEstimated")})</span>}
             </span>
           </span>
           {reasons.length > 0 && (
-            <span className="flex flex-wrap gap-1">
+            <span className="mt-0.5 flex flex-wrap gap-1">
               {reasons.map((reason) => (
-                <Badge key={reason} variant="outline" className="h-auto py-0.5 font-normal">
+                <Badge key={reason} variant="outline" className="whitespace-normal">
                   {t(reasonMessageKey(reason))}
                 </Badge>
               ))}
             </span>
           )}
         </span>
-        <span
-          role="img"
-          aria-label={t("scoreBadge", { score })}
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular-nums",
-            scoreTone(score),
-          )}
-        >
-          {score}
-        </span>
+        <ScoreBadge score={score} label={t("scoreBadge", { score })} />
       </button>
       {/* Kardeş öğe: düğmenin içine düğme konulamaz, tıklaması da satırı seçmez. */}
-      <FavoriteButton place={place} className="mt-3 mr-2" />
+      <FavoriteButton place={place} className="mt-2 mr-1 self-start" />
     </li>
   );
 }

@@ -26,14 +26,14 @@ export function PriceCorrection({ place, estimated }: PriceCorrectionProps) {
 
   return (
     <section aria-labelledby="detail-price" className="flex flex-col gap-2">
-      <h3 id="detail-price" className="text-sm font-semibold">
+      <h3 id="detail-price" className="text-headline">
         {t("detailPriceTitle")}
       </h3>
       <div
         role="group"
         aria-labelledby="detail-price"
         aria-describedby={hasRating ? undefined : "detail-price-hint"}
-        className="flex gap-1"
+        className="flex gap-0.5 rounded-control bg-fill p-0.5"
       >
         {PRICE_LEVELS.map((level) => {
           const chosen = userPrice === level;
@@ -49,13 +49,13 @@ export function PriceCorrection({ place, estimated }: PriceCorrectionProps) {
                 if (!chosen) setRatingPrice(place.id, level);
               }}
               className={cn(
-                "h-8 min-w-12 flex-1 rounded-md border px-2 text-sm transition-colors",
-                "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-                "disabled:cursor-not-allowed disabled:opacity-50",
-                chosen && "border-primary bg-primary text-primary-foreground",
+                "pressable h-9 min-w-12 flex-1 rounded-[calc(var(--radius-control)-0.125rem)] border border-transparent px-2 text-subhead font-semibold max-md:h-11",
+                "focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:outline-none",
+                "disabled:cursor-not-allowed disabled:opacity-45",
+                chosen && "bg-primary text-primary-foreground shadow-raised",
                 // Tahmin kesikli çerçeveyle, kullanıcının seçimi dolu renkle ayrışır.
-                isEstimate && "border-dashed border-foreground/50 italic",
-                !chosen && hasRating && "hover:bg-muted",
+                isEstimate && "border-dashed border-foreground/45 font-medium italic",
+                !chosen && hasRating && "hover:bg-fill-strong",
               )}
             >
               {formatPriceLevel(level)}
@@ -64,11 +64,11 @@ export function PriceCorrection({ place, estimated }: PriceCorrectionProps) {
         })}
       </div>
       {!hasRating && (
-        <p id="detail-price-hint" className="text-xs text-muted-foreground">
+        <p id="detail-price-hint" className="text-footnote text-muted-foreground">
           {t("detailPriceNeedRating")}
         </p>
       )}
-      <div role="status" className="flex flex-wrap items-center gap-2 text-xs">
+      <div role="status" className="flex flex-wrap items-center gap-2 text-footnote">
         {userPrice !== undefined ? (
           <>
             <span className="font-medium">{t("detailPriceUserSet", { price: formatPriceLevel(userPrice) })}</span>

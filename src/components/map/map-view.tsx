@@ -5,6 +5,7 @@ import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type Popup
 import "maplibre-gl/dist/maplibre-gl.css";
 import { outOfAreaSnapshot } from "@/lib/detail-target";
 import type { Coordinates } from "@/lib/geo";
+import { isInVisibleArea, NO_INSETS, type MapInsets } from "@/lib/map-viewport";
 import { LIBERTY_STYLE_URL } from "@/lib/map-style";
 import type { ResolvedTheme } from "@/lib/theme";
 import {
@@ -39,15 +40,18 @@ const DEFAULT_ZOOM = 12;
 const LOCATED_ZOOM = 15;
 /** Seçilen mekana gidilirken en az bu yakınlaşma kullanılır; kümeler bu seviyede açılmış olur. */
 const SELECTED_ZOOM = CLUSTER_MAX_ZOOM + 1;
+/** Seçili mekan görünür alanın kenarına bu kadar yakınsa kamera yine de ortalar. */
+const VISIBLE_MARGIN_PX = 48;
 
 function createUserMarkerElement(label: string): HTMLElement {
   const el = document.createElement("div");
-  el.className = "relative flex size-5 items-center justify-center";
+  el.className = "relative flex size-6 items-center justify-center";
   el.setAttribute("role", "img");
   el.setAttribute("aria-label", label);
+  // Konum noktası her temada mavi kalır; vurgu rengi (turuncu) mekanlara ayrılmıştır.
   el.innerHTML =
-    '<span class="absolute inline-flex size-full animate-ping rounded-full bg-blue-500 opacity-60"></span>' +
-    '<span class="relative inline-flex size-4 rounded-full border-2 border-white bg-blue-600 shadow-md"></span>';
+    '<span class="absolute inline-flex size-full animate-ping rounded-full bg-location opacity-40"></span>' +
+    '<span class="relative inline-flex size-[1.125rem] rounded-full border-[3px] border-white bg-location shadow-float"></span>';
   return el;
 }
 
@@ -76,6 +80,11 @@ interface MapViewProps {
   ranked: ScoredPlace[];
   /** Değişince stil çalışma anında değiştirilir; özel katmanlar yeni stile yeniden eklenir. */
   styleUrl?: string;
+  /**
+   * Haritanın üstündeki panelin kapattığı kenarlar. Kamera hedefleri bu payla, görünür alanın
+   * ortasına getirilir.
+   */
+  insets?: MapInsets;
 }
 
 export default function MapView({
@@ -85,6 +94,7 @@ export default function MapView({
   recenterSignal,
   ranked,
   styleUrl = LIBERTY_STYLE_URL,
+  insets = NO_INSETS,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -99,6 +109,8 @@ export default function MapView({
   // Haritadan seçilen mekan için kamera oynatılmaz (zaten gözümüzün önünde).
   const mapSelectionRef = useRef<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // Kamera hareketleri her zaman panelin o anki payını kullanır; etkiler bu ref'i okur.
+  const insetsRef = useRef(insets);
 
   const position = useLocationStore((s) => s.position);
   const accuracy = useLocationStore((s) => s.accuracy);
@@ -141,6 +153,7 @@ export default function MapView({
     });
 
     const detach = attachPlaceInteractions(map, {
+      getPadding: () => insetsRef.current,
       onPlaceClick: (id) => {
         mapSelectionRef.current = id;
         usePlacesStore.getState().selectPlace(id);
@@ -156,6 +169,11 @@ export default function MapView({
       map.remove();
     };
   }, []);
+
+  // Kamera etkilerinden ÖNCE tanımlı: aynı çizimde gelen yeni pay, hareketlerde hemen kullanılır.
+  useEffect(() => {
+    insetsRef.current = insets;
+  }, [insets]);
 
   // Stil adresi değişince stili değiştir; katmanları `style.load` yeniden kurar.
   useEffect(() => {
@@ -226,7 +244,7 @@ export default function MapView({
     // sonraki GPS güncellemeleri kullanıcının kaydırdığı haritayı geri çekmesin.
     if (lastSourceRef.current !== source) {
       lastSourceRef.current = source;
-      map.flyTo({ center: lngLat, zoom: Math.max(map.getZoom(), LOCATED_ZOOM) });
+      map.flyTo({ center: lngLat, zoom: Math.max(map.getZoom(), LOCATED_ZOOM), padding: insetsRef.current });
     }
   }, [loaded, position, source, userMarkerLabel]);
 
@@ -235,7 +253,11 @@ export default function MapView({
     const map = mapRef.current;
     const current = useLocationStore.getState().position;
     if (!map || !current || recenterSignal === 0) return;
-    map.flyTo({ center: [current.lon, current.lat], zoom: Math.max(map.getZoom(), LOCATED_ZOOM) });
+    map.flyTo({
+      center: [current.lon, current.lat],
+      zoom: Math.max(map.getZoom(), LOCATED_ZOOM),
+      padding: insetsRef.current,
+    });
   }, [recenterSignal]);
 
   // Seçili mekanın adı kalıcı açılır kutuda görünür.
@@ -261,11 +283,19 @@ export default function MapView({
     if (!map || !loaded || selectedKey === null || selectedLat === undefined || selectedLon === undefined) return;
     const fromMap = mapSelectionRef.current === selectedKey;
     mapSelectionRef.current = null;
-    if (fromMap) return;
 
     const target: [number, number] = [selectedLon, selectedLat];
-    if (map.getBounds().contains(target) && map.getZoom() >= SELECTED_ZOOM) return;
-    map.flyTo({ center: target, zoom: Math.max(map.getZoom(), SELECTED_ZOOM) });
+    // "Görünür" panelin kapatmadığı bölgedir: kanvasta olup panelin altında kalan mekana da gidilir.
+    const canvas = map.getCanvas();
+    const size = { width: canvas.clientWidth, height: canvas.clientHeight };
+    const visible = isInVisibleArea(map.project(target), size, insetsRef.current, VISIBLE_MARGIN_PX);
+    // Haritadan seçilen mekan zaten gözümüzün önünde; yalnızca yükselen alt panelin altında kaldıysa gidilir.
+    if (fromMap) {
+      if (!visible) map.easeTo({ center: target, padding: insetsRef.current });
+      return;
+    }
+    if (visible && map.getZoom() >= SELECTED_ZOOM) return;
+    map.flyTo({ center: target, zoom: Math.max(map.getZoom(), SELECTED_ZOOM), padding: insetsRef.current });
   }, [loaded, selectedKey, selectedLat, selectedLon]);
 
   // Arama alanı dışındaki bir favori seçilince (örn. başka şehirdeki) kamera oraya gider.
@@ -273,7 +303,7 @@ export default function MapView({
     const map = mapRef.current;
     if (!map || !loaded || !focusTarget) return;
     const { lat, lon } = focusTarget.position;
-    map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), SELECTED_ZOOM) });
+    map.flyTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), SELECTED_ZOOM), padding: insetsRef.current });
   }, [loaded, focusTarget]);
 
   // Seçim modunda imleç artı işaretine döner; tıklamayı attachPlaceInteractions işler.

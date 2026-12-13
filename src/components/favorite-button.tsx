@@ -24,13 +24,19 @@ export function FavoriteButton({ place, showText = false, className }: FavoriteB
     <Button
       type="button"
       variant={showText ? "outline" : "ghost"}
-      size={showText ? "default" : "icon-sm"}
+      size={showText ? "default" : "icon"}
       aria-pressed={active}
       aria-label={t("favoriteLabel", { name: place.name })}
       onClick={() => toggleFavorite(place)}
-      className={className}
+      className={cn("rounded-full", showText && active && "bg-heart/12 hover:bg-heart/18", className)}
     >
-      <Heart className={cn("size-4", active && "fill-rose-500 text-rose-500 dark:fill-rose-400 dark:text-rose-400")} aria-hidden />
+      <Heart
+        className={cn(
+          "size-[1.125rem] transition-[color,fill,scale] duration-200",
+          active ? "scale-110 fill-heart text-heart" : "text-muted-foreground",
+        )}
+        aria-hidden
+      />
       {showText && <span aria-hidden>{t("favoriteButton")}</span>}
     </Button>
   );

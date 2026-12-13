@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { FavoriteButton } from "@/components/favorite-button";
+import { ScoreBadge } from "@/components/recommendations/score-badge";
 import { Button } from "@/components/ui/button";
 import { placeLabelKeys } from "@/i18n/keys";
 import { useLocale, useT } from "@/i18n/use-t";
@@ -30,30 +31,43 @@ export function PlaceDetail({ target, onBack }: PlaceDetailProps) {
   // Detay açılınca odak "Listeye dön"e gider; panel de en üste kayar.
   const placeId = place.id;
   useEffect(() => {
-    backRef.current?.focus();
+    backRef.current?.focus({ preventScroll: true });
   }, [placeId]);
 
   const labels = placeLabelKeys(place.kind, place.categories).map((key) => t(key));
 
   return (
-    <article aria-label={t("detailLabel")} className="flex flex-col gap-5 p-4">
-      <Button ref={backRef} type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2 self-start">
-        <ArrowLeft aria-hidden />
+    <article aria-label={t("detailLabel")} className="flex flex-col gap-6 px-(--inset) pt-2">
+      <Button
+        ref={backRef}
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onBack}
+        className="-ml-2.5 self-start pl-1 text-primary hover:text-primary"
+      >
+        <ChevronLeft className="size-5" aria-hidden />
         {t("detailBack")}
       </Button>
 
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-lg leading-tight font-semibold break-words">{place.name}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{labels.join(" · ")}</p>
+      <header className="-mt-3 flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-title break-words">{place.name}</h2>
+            <p className="mt-1 text-subhead text-muted-foreground">{labels.join(" · ")}</p>
+          </div>
+          {scored && <ScoreBadge score={scored.score} label={t("scoreBadge", { score: scored.score })} />}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <FavoriteButton place={place} showText />
           {scored && (
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 text-xs">
+            <p className="flex flex-wrap items-center gap-x-3 text-subhead">
               <span>
                 <span className="text-muted-foreground">{t("detailDistance")}: </span>
-                {formatDistance(scored.distanceM, locale)}
+                <span className="font-semibold tabular-nums">{formatDistance(scored.distanceM, locale)}</span>
               </span>
               <span aria-label={t("priceLevelLabel", { level: scored.price })}>
-                {formatPriceLevel(scored.price)}
+                <span className="font-semibold">{formatPriceLevel(scored.price)}</span>
                 {scored.priceIsEstimated && (
                   <span className="ml-1 text-muted-foreground italic">({t("priceEstimated")})</span>
                 )}
@@ -61,7 +75,6 @@ export function PlaceDetail({ target, onBack }: PlaceDetailProps) {
             </p>
           )}
         </div>
-        <FavoriteButton place={place} showText />
       </header>
 
       <PlaceInfo
@@ -76,7 +89,7 @@ export function PlaceDetail({ target, onBack }: PlaceDetailProps) {
       {scored ? (
         <ScoreBreakdown scored={scored} />
       ) : (
-        <p role="status" className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+        <p role="status" className="rounded-card bg-fill p-3 text-footnote text-muted-foreground">
           {t("detailOutsideArea")}
         </p>
       )}

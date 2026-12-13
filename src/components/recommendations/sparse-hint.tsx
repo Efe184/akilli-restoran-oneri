@@ -1,5 +1,6 @@
 "use client";
 
+import { Info, Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLocale, useT } from "@/i18n/use-t";
 import { formatDistance } from "@/lib/format";
@@ -12,6 +13,8 @@ interface SparseHintProps {
   showSummary: boolean;
 }
 
+const HINT_BOX = "materialize flex items-start gap-2.5 rounded-card bg-fill p-3 text-footnote";
+
 /** Az sonuçta aramayı genişletmeyi öneren düğme; mesafe zaten en genişse verinin sınırlı olduğunu söyler. */
 export function SparseHint({ rankedCount, showSummary }: SparseHintProps) {
   const t = useT();
@@ -23,17 +26,22 @@ export function SparseHint({ rankedCount, showSummary }: SparseHintProps) {
 
   if (hint.kind === "limited_data") {
     return (
-      <p role="status" className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-        {t("sparseLimitedData")}
+      <p role="status" className={HINT_BOX}>
+        <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="text-muted-foreground">{t("sparseLimitedData")}</span>
       </p>
     );
   }
   return (
-    <div className="flex flex-col items-start gap-2 rounded-lg bg-muted p-3 text-xs">
-      {showSummary && <p className="text-muted-foreground">{t("sparseFew")}</p>}
-      <Button type="button" variant="outline" size="sm" onClick={() => setMaxDistance(hint.suggestedM)}>
-        {t("sparseWiden", { distance: formatDistance(hint.suggestedM, locale) })}
-      </Button>
+    <div className={HINT_BOX}>
+      <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <div className="flex min-w-0 flex-col items-start gap-2">
+        {showSummary && <p className="text-muted-foreground">{t("sparseFew")}</p>}
+        <Button type="button" variant="tinted" size="sm" onClick={() => setMaxDistance(hint.suggestedM)}>
+          <Maximize2 aria-hidden />
+          {t("sparseWiden", { distance: formatDistance(hint.suggestedM, locale) })}
+        </Button>
+      </div>
     </div>
   );
 }

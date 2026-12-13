@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { useT } from "@/i18n/use-t";
 import { mapStyleUrl } from "@/lib/map-style";
+import type { MapInsets } from "@/lib/map-viewport";
 import type { ScoredPlace } from "@/lib/scoring";
 
 // MapLibre içe aktarıldığı anda tarayıcı nesnelerine (window, WebGL) dokunur;
@@ -16,13 +17,19 @@ const MapView = dynamic(() => import("./map-view"), {
 function MapLoading() {
   const t = useT();
   return (
-    <div className="flex size-full items-center justify-center bg-muted text-sm text-muted-foreground">
+    <div className="flex size-full items-center justify-center bg-background text-subhead text-muted-foreground">
       {t("mapLoading")}
     </div>
   );
 }
 
-export function Map({ recenterSignal, ranked }: { recenterSignal: number; ranked: ScoredPlace[] }) {
+interface MapProps {
+  recenterSignal: number;
+  ranked: ScoredPlace[];
+  insets: MapInsets;
+}
+
+export function Map({ recenterSignal, ranked, insets }: MapProps) {
   const t = useT();
   const theme = useResolvedTheme();
   return (
@@ -33,6 +40,7 @@ export function Map({ recenterSignal, ranked }: { recenterSignal: number; ranked
       styleUrl={mapStyleUrl(theme)}
       recenterSignal={recenterSignal}
       ranked={ranked}
+      insets={insets}
     />
   );
 }

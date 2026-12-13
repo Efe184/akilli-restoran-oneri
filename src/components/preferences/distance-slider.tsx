@@ -35,12 +35,12 @@ export function DistanceSlider() {
   useEffect(() => flush, [flush]);
 
   return (
-    <section aria-labelledby="prefs-distance" className="flex flex-col gap-3">
+    <section aria-labelledby="prefs-distance" className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 id="prefs-distance" className="text-sm font-semibold">
+        <h3 id="prefs-distance" className="text-headline">
           {t("prefsDistanceTitle")}
         </h3>
-        <span role="status" className="text-sm font-medium tabular-nums">
+        <span role="status" className="text-headline text-primary tabular-nums">
           {formatDistance(shown, locale)}
         </span>
       </div>
@@ -60,7 +60,7 @@ export function DistanceSlider() {
           pending.current = { value: next, timer: setTimeout(flush, COMMIT_DELAY_MS) };
         }}
       />
-      <p className="text-xs text-muted-foreground">{t("prefsDistanceHelp")}</p>
+      <p className="text-footnote text-muted-foreground">{t("prefsDistanceHelp")}</p>
     </section>
   );
 }

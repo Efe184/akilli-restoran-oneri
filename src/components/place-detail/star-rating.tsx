@@ -33,7 +33,7 @@ export function StarRating({ place }: { place: Place }) {
   };
 
   return (
-    <div role="radiogroup" aria-label={t("ratingGroup")} className="flex gap-0.5">
+    <div role="radiogroup" aria-label={t("ratingGroup")} className="-ml-1.5 flex">
       {STARS.map((value) => (
         <button
           key={value}
@@ -48,11 +48,14 @@ export function StarRating({ place }: { place: Place }) {
           tabIndex={value === (current || 1) ? 0 : -1}
           onClick={() => rate(value)}
           onKeyDown={(event) => handleKeyDown(event, value)}
-          className="rounded p-1 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="pressable flex size-11 items-center justify-center rounded-full outline-none hover:bg-fill focus-visible:ring-3 focus-visible:ring-ring/60 active:bg-fill-strong"
         >
           <Star
             aria-hidden
-            className={cn("size-6", value <= current ? "fill-amber-400 text-amber-500" : "text-muted-foreground")}
+            className={cn(
+              "size-7 transition-[color,fill] duration-200",
+              value <= current ? "fill-star text-star-stroke" : "text-muted-foreground",
+            )}
           />
         </button>
       ))}

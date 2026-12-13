@@ -16,11 +16,11 @@ export function UserRating({ place, estimatedPrice }: { place: Place; estimatedP
   return (
     <>
       <section aria-labelledby="detail-rating" className="flex flex-col gap-2">
-        <h3 id="detail-rating" className="text-sm font-semibold">
+        <h3 id="detail-rating" className="text-headline">
           {t("ratingTitle")}
         </h3>
         <StarRating place={place} />
-        <div role="status" className="flex flex-wrap items-center gap-2 text-xs">
+        <div role="status" className="flex flex-wrap items-center gap-2 text-footnote">
           {stars !== undefined ? (
             <>
               <span className="font-medium">{t("ratingCurrent", { stars })}</span>

@@ -62,13 +62,13 @@ export function setupMapLayers(map: MapLibreMap, data: OverlayData, palette: Lay
     id: LAYER.radiusFill,
     type: "fill",
     source: SOURCE.radius,
-    paint: { "fill-color": palette.radius, "fill-opacity": 0.06 },
+    paint: { "fill-color": palette.radius, "fill-opacity": 0.035 },
   });
   map.addLayer({
     id: LAYER.radiusLine,
     type: "line",
     source: SOURCE.radius,
-    paint: { "line-color": palette.radius, "line-opacity": 0.7, "line-width": 1.2, "line-dasharray": [3, 2] },
+    paint: { "line-color": palette.radius, "line-opacity": 0.75, "line-width": 1.5, "line-dasharray": [3, 2] },
   });
   map.addLayer({
     id: LAYER.accuracyFill,
