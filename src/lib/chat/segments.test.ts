@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseSegments } from "./segments";
+import { CHAT_LIMITS } from "./types";
 
 const text = (t: string) => ({ type: "text", text: t });
 const place = (n: number) => ({ type: "place", n });
@@ -29,7 +30,7 @@ describe("parseSegments: işaretler", () => {
 
   it("anlaşılmayan işaretleri metinden çıkarır", () => {
     expect(parseSegments("a [#abc] b")).toEqual([text("a b")]);
-    expect(parseSegments("a [#0] b [#41] c")).toEqual([text("a b c")]);
+    expect(parseSegments(`a [#0] b [#${CHAT_LIMITS.maxPlaces + 1}] c`)).toEqual([text("a b c")]);
     expect(parseSegments("a [[tercih mesafe=uzak]] b")).toEqual([text("a b")]);
     expect(parseSegments("a [[bilinmeyen x=1]] b")).toEqual([text("a b")]);
     expect(parseSegments("a [[tercih fiyat=9]]")).toEqual([text("a")]);

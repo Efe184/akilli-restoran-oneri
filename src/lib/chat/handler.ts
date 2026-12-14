@@ -10,7 +10,7 @@ import { parseChatRequest } from "./request";
 import { createThinkFilter } from "./think-filter";
 import type { ChatErrorCode, ChatErrorResponse, ChatStatusResponse } from "./types";
 
-/** Geçerli bir gövde bunun çok altındadır (40 mekan, 12 tur); aşırı büyük gövde okunmadan reddedilir. */
+/** Geçerli bir gövde bunun çok altındadır (en çok CHAT_LIMITS.maxPlaces mekan, CHAT_LIMITS.maxTurns tur); aşırı büyük gövde okunmadan reddedilir. */
 const MAX_BODY_CHARS = 64_000;
 const UNKNOWN_CLIENT_KEY = "unknown";
 const MAX_CLIENT_KEY_CHARS = 64;

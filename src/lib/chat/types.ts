@@ -11,7 +11,7 @@ export interface ChatTurn {
 
 /** Modele giden mekan satırı. Koordinat ve OSM kimliği GÖNDERİLMEZ; `n` konuşma içi sıra numarasıdır. */
 export interface ChatPlace {
-  /** 1…40; model mekanı [#n] ile anar. */
+  /** 1…CHAT_LIMITS.maxPlaces; model mekanı [#n] ile anar. */
   n: number;
   name: string;
   kind: PlaceKind;
@@ -29,7 +29,7 @@ export interface ChatPlace {
 export interface ChatContext {
   locale: Locale;
   preferences: Preferences;
-  /** En çok 40. */
+  /** En çok CHAT_LIMITS.maxPlaces. */
   places: ChatPlace[];
 }
 
@@ -75,8 +75,12 @@ export type ChatSegment =
   | { type: "place"; n: number }
   | { type: "proposal"; patch: PreferencePatch };
 
+/**
+ * Mekan sayısı, sağlayıcının ücretsiz katmandaki dakikalık token sınırına (8.000) göre seçildi:
+ * 40 mekanlı istek yaklaşık 2.200 token tutup dakikada 3 soruya izin veriyordu; 25 mekanda yaklaşık 1.500.
+ */
 export const CHAT_LIMITS = {
-  maxPlaces: 40,
+  maxPlaces: 25,
   maxTurns: 12,
   maxMessageChars: 500,
   maxOutputTokens: 700,

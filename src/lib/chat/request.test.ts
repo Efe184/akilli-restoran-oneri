@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sampleRequest } from "./fixtures";
+import { CHAT_LIMITS } from "./types";
 import { parseChatRequest } from "./request";
 
 interface Body {
@@ -74,11 +75,11 @@ describe("parseChatRequest", () => {
     expect(parseChatRequest(body)?.messages[1].content).toBe("Köşe Kafe [#1] iyi olur.");
   });
   it("mekan sayısı ve numaraları", () => {
-    expect(invalid((b) => (b.context.places = Array.from({ length: 41 }, (_, i) => ({ ...b.context.places[0], n: i + 1 }))))).toBe(true);
+    expect(invalid((b) => (b.context.places = Array.from({ length: CHAT_LIMITS.maxPlaces + 1 }, (_, i) => ({ ...b.context.places[0], n: i + 1 }))))).toBe(true);
     expect(invalid((b) => (b.context.places = []))).toBe(false);
     expect(invalid((b) => (b.context.places[1].n = 1))).toBe(true);
     expect(invalid((b) => (b.context.places[0].n = 0))).toBe(true);
-    expect(invalid((b) => (b.context.places[0].n = 41))).toBe(true);
+    expect(invalid((b) => (b.context.places[0].n = CHAT_LIMITS.maxPlaces + 1))).toBe(true);
     expect(invalid((b) => (b.context.places[0].n = 1.5))).toBe(true);
   });
   it("mekan alanları", () => {
