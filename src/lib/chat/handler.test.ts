@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { clientKey, handleChatPost, handleChatStatus, type ChatHandlerDeps } from "./handler";
 import { sampleRequest } from "./fixtures";
 import { createRateLimiter } from "./rate-limit";
+import { buildSystemPrompt } from "./prompt";
 
 const env = { LLM_BASE_URL: "https://llm.example/v1", LLM_API_KEY: "sk-gizli", LLM_MODEL: "m" };
 
@@ -71,6 +72,23 @@ describe("handleChatPost", () => {
     expect(sent?.messages[0].role).toBe("system");
     expect(sent?.messages[0].content).toContain("Köşe Kafe [#1]");
     expect(sent?.messages[1]).toEqual({ role: "user", content: "Tatlı için bir yer öner" });
+  });
+  it("sağlayıcı sistem istemini dökerse kullanıcıya istemden parça ulaşmaz", async () => {
+    const prompt = buildSystemPrompt("tr");
+    const pieces = prompt.match(/[\s\S]{1,23}/g) ?? [];
+    const res = await handleChatPost(post(sampleRequest()), deps({ fetch: async () => sse(["Tabii.\n", ...pieces]) }));
+    expect(res.status).toBe(200);
+    const body = (await res.text()).toLowerCase().replace(/\s+/g, " ");
+    expect(body).toContain("bunu paylaşamam");
+    const normalized = prompt.toLowerCase().replace(/\s+/g, " ");
+    for (let i = 0; i + 30 <= normalized.length; i += 30) expect(body).not.toContain(normalized.slice(i, i + 30));
+  });
+  it("istemin en başından dökümde yalnızca ret cümlesi gelir", async () => {
+    const prompt = buildSystemPrompt("en");
+    const request = sampleRequest();
+    request.context.locale = "en";
+    const res = await handleChatPost(post(request), deps({ fetch: async () => sse(prompt.match(/[\s\S]{1,17}/g) ?? []) }));
+    expect(await res.text()).toBe("I can't share that; I can help with nearby food places.");
   });
   it("sağlayıcı 429 verirse 429 provider_busy", async () => {
     const res = await handleChatPost(post(sampleRequest()), deps({ fetch: async () => new Response("{}", { status: 429 }) }));

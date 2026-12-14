@@ -1,4 +1,5 @@
-import { buildMessages } from "./prompt";
+import { createLeakFilter, LEAK_REFUSAL } from "./leak-filter";
+import { buildMessages, buildSystemPrompt } from "./prompt";
 import {
   ProviderError,
   readLlmConfig,
@@ -76,17 +77,23 @@ async function startReply(config: LlmConfig, request: Request, deps: ChatHandler
     fetch: deps.fetch,
   });
   const filter = createThinkFilter();
+  // Düşünme süzgecinden sonra uygulanır: sistem istemi alıntısı kullanıcıya hiç ulaşmasın.
+  const { locale } = parsed.context;
+  const leak = createLeakFilter(buildSystemPrompt(locale), LEAK_REFUSAL[locale]);
   const encoder = new TextEncoder();
 
-  /** Süzgeçten geçmiş bir sonraki boş olmayan metin; akış bittiyse null. */
+  /** Süzgeçlerden geçmiş bir sonraki boş olmayan metin; akış bittiyse ya da sızıntı kesildiyse null. */
   async function nextText(): Promise<string | null> {
     for (;;) {
+      if (leak.blocked) return null;
       const next = await source.next();
       if (next.done) {
-        const rest = filter.flush();
+        const rest = leak.push(filter.flush()) + leak.flush();
         return rest || null;
       }
-      const text = filter.push(next.value);
+      const text = leak.push(filter.push(next.value));
+      // Sızıntı bulundu: ret cümlesi gider, sağlayıcıdan gerisi beklenmez.
+      if (leak.blocked) upstream.abort();
       if (text) return text;
     }
   }
