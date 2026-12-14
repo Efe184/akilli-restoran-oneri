@@ -20,6 +20,7 @@ import { useLocationStore } from "@/stores/location-store";
 import { usePlacesStore } from "@/stores/places-store";
 import { usePreferencesStore } from "@/stores/preferences-store";
 import { useUserDataStore } from "@/stores/user-data-store";
+import { needsBasemapPoi } from "./basemap-poi-layers";
 import { layerPalette } from "./layer-palette";
 import { attachPlaceInteractions, createPopup } from "./map-interactions";
 import {
@@ -104,6 +105,8 @@ export default function MapView({
   const appliedStyleRef = useRef(styleUrl);
   // Katmanlar her `style.load`da bu renk setiyle kurulur; tema değişince stilden ÖNCE güncellenir.
   const paletteRef = useRef(layerPalette(theme));
+  // Koyu stilde eksik olan ilgi noktası katmanları da her `style.load`da bu bayrağa göre kurulur.
+  const basemapPoiRef = useRef(needsBasemapPoi(theme));
   // Her kaynağın son verisi: stil yeniden yüklenince katmanlar bununla kurulur.
   const overlayRef = useRef<OverlayData>(EMPTY_OVERLAY);
   // Haritadan seçilen mekan için kamera oynatılmaz (zaten gözümüzün önünde).
@@ -148,7 +151,7 @@ export default function MapView({
 
     // `load` yalnızca ilk yüklemede çalışır; stil değişimlerini `style.load` yakalar.
     map.on("style.load", () => {
-      setupMapLayers(map, overlayRef.current, paletteRef.current);
+      setupMapLayers(map, overlayRef.current, paletteRef.current, { basemapPoi: basemapPoiRef.current });
       setLoaded(true);
     });
 
@@ -178,6 +181,7 @@ export default function MapView({
   // Stil adresi değişince stili değiştir; katmanları `style.load` yeniden kurar.
   useEffect(() => {
     paletteRef.current = layerPalette(theme);
+    basemapPoiRef.current = needsBasemapPoi(theme);
     const map = mapRef.current;
     if (!map || appliedStyleRef.current === styleUrl) return;
     appliedStyleRef.current = styleUrl;

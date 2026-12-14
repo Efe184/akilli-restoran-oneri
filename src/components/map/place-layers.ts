@@ -1,5 +1,6 @@
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import { EMPTY_COLLECTION } from "@/lib/map-features";
+import { addBasemapPoiLayers } from "./basemap-poi-layers";
 import type { LayerPalette } from "./layer-palette";
 
 /**
@@ -44,8 +45,17 @@ export const EMPTY_OVERLAY: OverlayData = {
  * Özel kaynak ve katmanların tamamını kurar. Stil değişince (setStyle) bunlar silindiği için
  * HER `style.load` olayında çağrılır; kaynaklar o anki güncel veriyle başlar. Tekrar çağrılması zararsızdır.
  */
-export function setupMapLayers(map: MapLibreMap, data: OverlayData, palette: LayerPalette): void {
+export function setupMapLayers(
+  map: MapLibreMap,
+  data: OverlayData,
+  palette: LayerPalette,
+  options: { basemapPoi: boolean },
+): void {
   if (map.getSource(SOURCE.places)) return;
+
+  // Haritanın ilgi noktaları (yalnızca koyu stilde eksik) bizim katmanlarımızdan önce eklenir:
+  // yer adlarının üstünde, mekan noktalarımızın ve çemberlerimizin altında kalır.
+  if (options.basemapPoi) addBasemapPoiLayers(map);
 
   map.addSource(SOURCE.radius, { type: "geojson", data: data.radius });
   map.addSource(SOURCE.accuracy, { type: "geojson", data: data.accuracy });
