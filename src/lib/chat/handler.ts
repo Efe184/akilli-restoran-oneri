@@ -1,5 +1,5 @@
 import { createLeakFilter, LEAK_REFUSAL } from "./leak-filter";
-import { buildMessages, buildSystemPrompt } from "./prompt";
+import { buildLeakSecret, buildMessages } from "./prompt";
 import {
   ProviderError,
   readLlmConfig,
@@ -79,7 +79,7 @@ async function startReply(config: LlmConfig, request: Request, deps: ChatHandler
   const filter = createThinkFilter();
   // Düşünme süzgecinden sonra uygulanır: sistem istemi alıntısı kullanıcıya hiç ulaşmasın.
   const { locale } = parsed.context;
-  const leak = createLeakFilter(buildSystemPrompt(locale), LEAK_REFUSAL[locale]);
+  const leak = createLeakFilter(buildLeakSecret(locale), LEAK_REFUSAL[locale]);
   const encoder = new TextEncoder();
 
   /** Süzgeçlerden geçmiş bir sonraki boş olmayan metin; akış bittiyse ya da sızıntı kesildiyse null. */
