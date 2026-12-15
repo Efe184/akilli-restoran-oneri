@@ -4,6 +4,8 @@ Konumunu bulur, çevrendeki restoran, kafe ve diğer yemek mekanlarını haritad
 
 **Canlı demo:** https://akilli-restoran-oneri.vercel.app
 
+**Tanıtım videosu:** https://drive.google.com/drive/folders/1tqb1ePxUocwYj2K9NHFImRBQGXNF9fFi?usp=sharing
+
 ![Öneri listesi ve harita](docs/screenshots/01-oneriler.jpg)
 
 ## İçindekiler
